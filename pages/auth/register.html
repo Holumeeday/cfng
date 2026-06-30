@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Create Account — ClutterFree NG</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="../../css/main.css"/>
+  <link rel="stylesheet" href="../../css/landing.css"/>
+</head>
+<body>
+<div class="auth-page">
+  <div class="auth-card">
+    <a href="/index.html" class="auth-logo">clutter<span>free</span><em>ng</em></a>
+    <h1 class="auth-title">Create your account</h1>
+    <p class="auth-sub">Join Nigerians buying and selling safely with escrow protection.</p>
+    <div id="alertBox"></div>
+
+    <div class="role-selector">
+      <div class="role-option selected" data-role="buyer" onclick="selectRole(this,'buyer')">
+        <div class="role-icon">🛒</div><div class="role-name">I want to Buy</div><div class="role-desc">Browse verified listings</div>
+      </div>
+      <div class="role-option" data-role="seller" onclick="selectRole(this,'seller')">
+        <div class="role-icon">📦</div><div class="role-name">I want to Sell</div><div class="role-desc">List items & get paid safely</div>
+      </div>
+    </div>
+    <input type="hidden" id="roleInput" value="buyer"/>
+
+    <div class="form-group"><label class="form-label">Full Name <span class="required">*</span></label><input type="text" class="form-input" id="nameInput" placeholder="E.g. Chukwudi Adeyemi"/></div>
+    <div class="form-group"><label class="form-label">Email Address <span class="required">*</span></label><input type="email" class="form-input" id="emailInput" placeholder="you@example.com"/></div>
+    <div class="form-group"><label class="form-label">Phone Number</label><input type="tel" class="form-input" id="phoneInput" placeholder="080XXXXXXXX"/></div>
+    <div class="form-group"><label class="form-label">Password <span class="required">*</span></label><input type="password" class="form-input" id="passInput" placeholder="Minimum 6 characters"/></div>
+
+    <button class="btn-primary" style="width:100%;" id="regBtn" onclick="doRegister()">Create Free Account</button>
+    <div class="auth-footer">Already have an account? <a href="/pages/auth/login.html">Log in here</a></div>
+  </div>
+</div>
+<script src="../../js/config.js"></script><script src="../../js/db.js"></script><script src="../../js/auth.js"></script><script src="../../js/app.js"></script>
+<script>
+  const urlRole=App.param('role');
+  if(urlRole==='seller'){document.querySelectorAll('.role-option').forEach(e=>e.classList.toggle('selected',e.dataset.role==='seller'));document.getElementById('roleInput').value='seller';}
+  function selectRole(el,role){document.querySelectorAll('.role-option').forEach(o=>o.classList.remove('selected'));el.classList.add('selected');document.getElementById('roleInput').value=role;}
+  function showAlert(m,t='error'){document.getElementById('alertBox').innerHTML=`<div class="alert alert-${t}">${App.esc(m)}</div>`;}
+  function doRegister(){
+    const btn=document.getElementById('regBtn'),name=document.getElementById('nameInput').value.trim(),email=document.getElementById('emailInput').value.trim(),phone=document.getElementById('phoneInput').value.trim(),pass=document.getElementById('passInput').value,role=document.getElementById('roleInput').value;
+    if(!name||!email||!pass)return showAlert('Please fill all required fields.');
+    if(pass.length<6)return showAlert('Password must be at least 6 characters.');
+    btn.disabled=true;btn.textContent='Creating…';
+    const r=Auth.register({name,email,password:pass,role,phone});
+    if(r.error){showAlert(r.error);btn.disabled=false;btn.textContent='Create Free Account';return;}
+    showAlert('Account created! Redirecting…','success');btn.textContent='Done ✓';
+    setTimeout(()=>{window.location.href=role==='seller'?'/pages/seller/dashboard.html':'/pages/buyer/dashboard.html';},1200);
+  }
+  document.addEventListener('keydown',e=>{if(e.key==='Enter')doRegister();});
+</script>
+</body>
+</html>

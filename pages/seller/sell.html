@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>List an Item — ClutterFree NG</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../css/main.css" />
+  <link rel="stylesheet" href="../../css/dashboard.css" />
+</head>
+<body>
+
+<nav class="nav">
+  <a href="/index.html" class="nav-logo">clutter<span>free</span><em>ng</em></a>
+  <div class="nav-auth" id="navAuth"></div>
+  <button class="nav-mobile-toggle" onclick="toggleMobileMenu()">☰</button>
+</nav>
+
+<div class="dashboard-layout">
+  <aside class="sidebar" id="dashSidebar"><div class="spinner" style="margin-top:40px;"></div></aside>
+  <main class="main-content">
+    <div class="page-header">
+      <h1>List a New Item</h1>
+      <p>Fill in the details below. Our team will review and publish your listing within 24 hours.</p>
+    </div>
+
+    <div id="alertBox"></div>
+
+    <div class="card">
+      <div class="card-title">Item Photos</div>
+      <div class="upload-area" id="uploadArea" onclick="document.getElementById('fileInput').click()" ondragover="event.preventDefault();this.classList.add('dragover')" ondragleave="this.classList.remove('dragover')" ondrop="handleDrop(event)">
+        <div class="upload-area-icon">📸</div>
+        <div class="upload-area-text">Click to upload photos</div>
+        <div class="upload-area-hint">JPG, PNG up to 10MB each · Max 5 photos · Stored on Cloudinary</div>
+      </div>
+      <input type="file" id="fileInput" accept="image/*" multiple style="display:none;" onchange="handleFiles(this.files)" />
+      <div class="image-preview-grid" id="imagePreview"></div>
+      <div id="uploadProgress" style="display:none;margin-top:10px;">
+        <div style="height:4px;background:var(--purple-light);border-radius:4px;overflow:hidden;">
+          <div id="uploadBar" style="height:100%;background:var(--purple);width:0%;transition:width 0.3s;"></div>
+        </div>
+        <div style="font-size:13px;color:var(--text-muted);margin-top:6px;" id="uploadStatus">Uploading images…</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Item Details</div>
+
+      <div class="form-group">
+        <label class="form-label">Title <span class="required">*</span></label>
+        <input type="text" class="form-input" id="titleInput" placeholder="E.g. LG 43-inch Smart TV, barely used" maxlength="100" />
+        <div class="form-hint">Be specific. Good titles get more views.</div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div class="form-group">
+          <label class="form-label">Category <span class="required">*</span></label>
+          <select class="form-select" id="categoryInput">
+            <option value="">Select category</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Condition <span class="required">*</span></label>
+          <select class="form-select" id="conditionInput">
+            <option value="">Select condition</option>
+            <option value="new">Brand New</option>
+            <option value="excellent">Excellent</option>
+            <option value="good">Good</option>
+            <option value="fair">Fair</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Description <span class="required">*</span></label>
+        <textarea class="form-textarea" id="descInput" placeholder="Describe your item honestly. Include age, features, reason for selling, any defects…" rows="5"></textarea>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div class="form-group">
+          <label class="form-label">Asking Price (₦) <span class="required">*</span></label>
+          <input type="number" class="form-input" id="priceInput" placeholder="E.g. 50000" min="500" />
+          <div class="form-hint" id="feeNote"></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Location <span class="required">*</span></label>
+          <input type="text" class="form-input" id="locationInput" placeholder="E.g. Wuse 2, Abuja" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Fee breakdown preview -->
+    <div class="card" id="feeCard" style="display:none;border-color:var(--purple);background:var(--purple-light);">
+      <div class="card-title" style="color:var(--purple);">💰 Your Payout Estimate</div>
+      <div style="display:flex;flex-direction:column;gap:8px;font-size:15px;">
+        <div style="display:flex;justify-content:space-between;"><span>Item Price</span><span id="feeItemPrice" style="font-weight:600;"></span></div>
+        <div style="display:flex;justify-content:space-between;color:var(--text-muted);"><span>Platform Fee (7%)</span><span id="feePlatform"></span></div>
+        <div style="display:flex;justify-content:space-between;border-top:1px solid var(--purple-mid);padding-top:8px;font-weight:700;font-size:17px;"><span>You Receive</span><span id="feePayout" style="color:var(--purple);"></span></div>
+      </div>
+    </div>
+
+    <div id="submitAlertBox"></div>
+    <button class="btn-primary btn-lg" id="submitBtn" onclick="submitListing()" style="width:100%;">Submit Listing for Review</button>
+    <p style="text-align:center;font-size:13px;color:var(--text-muted);margin-top:12px;">Our team will review and approve your listing within 24 hours.</p>
+  </main>
+</div>
+
+<script src="../../js/config.js"></script>
+<script src="../../js/db.js"></script>
+<script src="../../js/auth.js"></script>
+<script src="../../js/app.js"></script>
+<script src="../../js/dashnav.js"></script>
+<script>
+  let uploadedImageUrls = [];
+  let currentProfile    = null;
+
+  function init() {
+    currentProfile = DashNav.render('sell');
+    if (!currentProfile) return;
+    App.renderNavUser();
+
+    // Populate category dropdown
+    const catSel = document.getElementById('categoryInput');
+    App.CATEGORIES.forEach(c => {
+      const o = document.createElement('option');
+      o.value = c.id; o.textContent = `${c.emoji} ${c.name}`;
+      catSel.appendChild(o);
+    });
+  }
+
+  // Price → fee preview
+  document.addEventListener('input', () => {
+    const price = parseFloat(document.getElementById('priceInput')?.value || 0);
+    const card  = document.getElementById('feeCard');
+    if (price >= 500) {
+      const fee    = Math.round(price * CONFIG.SERVICE_FEE_RATE);
+      const payout = price - fee;
+      card.style.display = 'block';
+      document.getElementById('feeItemPrice').textContent = App.money(price);
+      document.getElementById('feePlatform').textContent  = `-${App.money(fee)}`;
+      document.getElementById('feePayout').textContent    = App.money(payout);
+    } else {
+      card.style.display = 'none';
+    }
+  });
+
+  // Image handling
+  async function handleFiles(files) {
+    if (uploadedImageUrls.length + files.length > 5) { App.toast('Maximum 5 photos allowed.','warning'); return; }
+    const progress = document.getElementById('uploadProgress');
+    const bar      = document.getElementById('uploadBar');
+    const status   = document.getElementById('uploadStatus');
+    progress.style.display = 'block';
+
+    for (let i = 0; i < files.length; i++) {
+      status.textContent = `Uploading photo ${i+1} of ${files.length}…`;
+      bar.style.width = `${Math.round(((i) / files.length) * 100)}%`;
+      const result = await DB.uploadImage(files[i]);
+      if (result.url) {
+        uploadedImageUrls.push(result.url);
+        addPreview(result.url);
+      } else {
+        App.toast(`Upload failed: ${result.error}`, 'error');
+      }
+    }
+    bar.style.width = '100%';
+    status.textContent = `${uploadedImageUrls.length} photo(s) uploaded ✓`;
+    setTimeout(() => { progress.style.display = 'none'; bar.style.width = '0%'; }, 2000);
+  }
+
+  function handleDrop(e) {
+    e.preventDefault();
+    document.getElementById('uploadArea').classList.remove('dragover');
+    handleFiles(e.dataTransfer.files);
+  }
+
+  function addPreview(url) {
+    const grid = document.getElementById('imagePreview');
+    const div  = document.createElement('div');
+    div.className = 'image-preview-item';
+    div.innerHTML = `<img src="${url}" /><div class="remove-img" onclick="removeImg(this,'${url}')">✕</div>`;
+    grid.appendChild(div);
+  }
+
+  function removeImg(el, url) {
+    el.parentElement.remove();
+    uploadedImageUrls = uploadedImageUrls.filter(u => u !== url);
+  }
+
+  function submitListing() {
+    const btn   = document.getElementById('submitBtn');
+    const title    = document.getElementById('titleInput').value.trim();
+    const category = document.getElementById('categoryInput').value;
+    const condition= document.getElementById('conditionInput').value;
+    const desc     = document.getElementById('descInput').value.trim();
+    const price    = document.getElementById('priceInput').value;
+    const location = document.getElementById('locationInput').value.trim();
+
+    const alertBox = document.getElementById('submitAlertBox');
+    const showErr  = (msg) => { alertBox.innerHTML = `<div class="alert alert-error">${msg}</div>`; };
+
+    if (!title || !category || !condition || !desc || !price || !location)
+      return showErr('Please fill in all required fields.');
+    if (parseFloat(price) < 500) return showErr('Minimum price is ₦500.');
+    if (uploadedImageUrls.length === 0) return showErr('Please upload at least one photo of your item.');
+
+    btn.disabled = true; btn.textContent = 'Submitting…';
+    alertBox.innerHTML = '';
+
+    const { data, error } = DB.Listings.create({
+      sellerId:    currentProfile.id,
+      sellerName:  currentProfile.name,
+      title, description: desc, category, condition,
+      price: parseFloat(price), location,
+      images: uploadedImageUrls,
+    });
+
+    if (error) {
+      showErr(error || 'Something went wrong. Please try again.');
+      btn.disabled = false; btn.textContent = 'Submit Listing for Review'; return;
+    }
+
+    alertBox.innerHTML = `<div class="alert alert-success">✅ Listing submitted! We'll review and publish it within 24 hours. You'll get a notification.</div>`;
+    btn.textContent = 'Submitted ✓';
+    setTimeout(() => window.location.href = '/pages/seller/my-listings.html', 3000);
+  }
+
+  init();
+</script>
+</body>
+</html>

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Listing Approvals — Admin</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="../css/main.css"/><link rel="stylesheet" href="../css/dashboard.css"/><link rel="stylesheet" href="../css/admin.css"/>
+  <style>.cat-pill{padding:8px 16px;border-radius:100px;border:1.5px solid var(--border);font-size:13px;font-weight:600;cursor:pointer;background:white;}.cat-pill:hover,.cat-pill.active{background:var(--purple);color:white;border-color:var(--purple);}.listings-grid-admin{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;}</style>
+</head>
+<body>
+<div class="admin-layout">
+  <aside class="admin-sidebar">
+    <div class="admin-logo">clutter<span>free</span><em>ng</em></div><div class="admin-badge">Admin Panel</div>
+    <nav class="admin-nav">
+      <a href="index.html" class="admin-link"><span>📊</span> Revenue Dashboard</a>
+      <a href="listings.html" class="admin-link active"><span>📦</span> Listing Approvals</a>
+      <a href="orders.html" class="admin-link"><span>🔒</span> Escrow Orders</a>
+      <a href="users.html" class="admin-link"><span>👥</span> User Management</a>
+      <div style="margin-top:auto;padding-top:24px;border-top:1px solid rgba(255,255,255,0.1);">
+        <a href="../index.html" class="admin-link"><span>🌐</span> View Site</a>
+        <div class="admin-link" onclick="Auth.logout()" style="cursor:pointer;"><span>🚪</span> Log Out</div>
+      </div>
+    </nav>
+  </aside>
+  <main class="admin-main">
+    <div class="admin-topbar"><h1 class="admin-page-title">Listing Approvals</h1><div id="statusSummary" style="font-size:14px;color:var(--text-muted);"></div></div>
+    <div class="admin-card" style="padding:16px 20px;margin-bottom:20px;">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+        <input type="text" class="form-input" id="searchInput" placeholder="Search by title…" style="min-width:220px;flex:1;"/>
+        <select class="form-select" id="statusFilter" style="width:auto;" onchange="loadListings()">
+          <option value="pending_review" selected>Pending Review</option><option value="">All Statuses</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="suspended">Suspended</option>
+        </select>
+        <select class="form-select" id="catFilter" style="width:auto;" onchange="loadListings()"><option value="">All Categories</option></select>
+        <button class="btn-ghost" onclick="clearFilters()">Clear</button>
+      </div>
+    </div>
+    <div id="listingsWrap"></div>
+  </main>
+</div>
+
+<div class="modal-overlay" id="actionModal">
+  <div class="modal" style="max-width:480px;">
+    <div class="modal-header"><div class="modal-title" id="modalTitle">Review Listing</div><button class="modal-close" onclick="App.closeModal('actionModal')">✕</button></div>
+    <div id="modalListingPreview" style="margin-bottom:16px;"></div>
+    <div class="form-group"><label class="form-label">Admin Note (shown to seller)</label><textarea class="form-textarea" id="adminNoteInput" rows="3" placeholder="Optional: reason for rejection or approval note…"></textarea></div>
+    <div style="display:flex;gap:10px;">
+      <button class="btn-success" style="flex:1;" onclick="doAction('approve')">✅ Approve</button>
+      <button class="btn-danger" style="flex:1;" onclick="doAction('reject')">❌ Reject</button>
+    </div>
+    <button class="btn-ghost" style="width:100%;margin-top:8px;" onclick="doAction('suspend')">⏸ Suspend Listing</button>
+    <button class="btn-ghost" style="width:100%;margin-top:4px;" onclick="doAction('feature')">⭐ Toggle Featured</button>
+  </div>
+</div>
+
+<script src="../js/config.js"></script><script src="../js/db.js"></script><script src="../js/auth.js"></script><script src="../js/app.js"></script>
+<script>
+let currentListing=null;
+function init(){
+  if(!Auth.requireAdmin())return;
+  const sel=document.getElementById('catFilter');
+  App.CATEGORIES.forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.emoji+' '+c.name;sel.appendChild(o);});
+  document.getElementById('searchInput').addEventListener('input',App.debounce(loadListings,300));
+  loadListings();
+}
+function clearFilters(){document.getElementById('searchInput').value='';document.getElementById('statusFilter').value='';document.getElementById('catFilter').value='';loadListings();}
+function loadListings(){
+  const search=document.getElementById('searchInput').value.trim();
+  const status=document.getElementById('statusFilter').value;
+  const category=document.getElementById('catFilter').value;
+  const listings=DB.Listings.getAdmin({status:status||undefined,search:search||undefined,category:category||undefined,limit:100});
+  document.getElementById('statusSummary').textContent=`${listings.length} listing${listings.length!==1?'s':''}`;
+  const wrap=document.getElementById('listingsWrap');
+  if(!listings.length){wrap.innerHTML='<div style="text-align:center;padding:60px;color:var(--text-muted);"><div style="font-size:48px;margin-bottom:16px;">📭</div><h3 style="font-family:Syne,sans-serif;">No listings found</h3></div>';return;}
+  wrap.innerHTML=`<div class="listings-grid-admin">${listings.map(cardHtml).join('')}</div>`;
+}
+function cardHtml(l){
+  const img=l.images?.length?`<img src="${l.images[0]}" style="width:100%;height:180px;object-fit:cover;"/>`:`<div style="width:100%;height:180px;background:var(--purple-light);display:flex;align-items:center;justify-content:center;font-size:48px;">${App.catEmoji(l.category)}</div>`;
+  return `<div class="approval-card">
+    <div style="position:relative;">${img}${l.isFeatured?'<div style="position:absolute;top:8px;left:8px;background:var(--amber);color:var(--navy);padding:3px 8px;border-radius:12px;font-size:10px;font-weight:700;">⭐ FEATURED</div>':''}</div>
+    <div class="approval-card-body">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:6px;"><div class="approval-card-title">${App.esc(l.title)}</div>${App.badge(l.status)}</div>
+      <div class="approval-card-meta">${App.catName(l.category)} · ${App.esc(l.location)}<br/>By <strong>${App.esc(l.sellerName)}</strong> · ${App.timeAgo(l.createdAt)}</div>
+      <div class="approval-card-price">${App.money(l.price)}</div>
+      <div class="approval-card-desc">${App.esc(l.description)}</div>
+      ${l.adminNote?`<div style="background:var(--amber-light);padding:8px;border-radius:6px;font-size:12px;margin-bottom:10px;">📝 ${App.esc(l.adminNote)}</div>`:''}
+      <div class="approval-actions">
+        <button class="btn-primary" style="font-size:12px;padding:7px 12px;" onclick="openAction('${l.id}')">Review →</button>
+        <a href="../pages/shared/listing.html?id=${l.id}" target="_blank" class="btn-ghost" style="font-size:12px;padding:7px 12px;">Preview ↗</a>
+      </div>
+    </div></div>`;
+}
+function openAction(id){
+  currentListing=DB.Listings.getAdmin({}).find(l=>l.id===id);
+  if(!currentListing)return;
+  document.getElementById('modalTitle').textContent='Review: '+currentListing.title;
+  document.getElementById('adminNoteInput').value=currentListing.adminNote||'';
+  const img=currentListing.images?.length?`<img src="${currentListing.images[0]}" style="width:100%;height:160px;object-fit:cover;border-radius:var(--radius-md);"/>`:`<div style="width:100%;height:100px;background:var(--purple-light);display:flex;align-items:center;justify-content:center;font-size:40px;border-radius:var(--radius-md);">${App.catEmoji(currentListing.category)}</div>`;
+  document.getElementById('modalListingPreview').innerHTML=`${img}<div style="margin-top:12px;">
+    <div style="font-weight:700;font-size:16px;">${App.esc(currentListing.title)}</div>
+    <div style="font-size:13px;color:var(--text-muted);margin:4px 0;">${App.catName(currentListing.category)} · ${App.esc(currentListing.location)} · Seller: ${App.esc(currentListing.sellerName)}</div>
+    <div style="font-family:Syne,sans-serif;font-weight:800;font-size:20px;color:var(--navy);">${App.money(currentListing.price)}</div>
+    <div style="font-size:13px;color:var(--text-muted);margin-top:8px;line-height:1.6;">${App.esc(currentListing.description)}</div>
+    <div style="margin-top:8px;">${App.badge(currentListing.status)}</div></div>`;
+  App.openModal('actionModal');
+}
+function doAction(action){
+  if(!currentListing)return;
+  const note=document.getElementById('adminNoteInput').value.trim();
+  let result;
+  if(action==='approve') result=DB.Listings.approve(currentListing.id,note);
+  if(action==='reject')  result=DB.Listings.reject(currentListing.id,note||'Does not meet listing guidelines.');
+  if(action==='suspend') result=DB.Listings.suspend(currentListing.id);
+  if(action==='feature') result=DB.Listings.toggleFeatured(currentListing.id);
+  App.closeModal('actionModal');
+  if(result?.error){App.toast(result.error,'error');return;}
+  const labels={approve:'Listing approved ✅',reject:'Listing rejected',suspend:'Listing suspended',feature:'Featured status toggled ⭐'};
+  App.toast(labels[action],action==='approve'||action==='feature'?'success':'info');
+  loadListings();
+}
+init();
+</script>
+</body>
+</html>

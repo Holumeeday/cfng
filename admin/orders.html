@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Escrow Orders — Admin</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="../css/main.css"/><link rel="stylesheet" href="../css/dashboard.css"/><link rel="stylesheet" href="../css/admin.css"/>
+  <style>
+    .cat-pill{padding:8px 16px;border-radius:100px;border:1.5px solid var(--border);font-size:13px;font-weight:600;cursor:pointer;background:white;}.cat-pill:hover,.cat-pill.active{background:var(--purple);color:white;border-color:var(--purple);}
+    .order-full-row{background:white;border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px;margin-bottom:14px;}
+    .order-parties{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;margin:14px 0;padding:14px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);}
+    .party-box{background:var(--slate);border-radius:var(--radius-sm);padding:12px;}
+    .party-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);margin-bottom:4px;}
+    .party-name{font-weight:600;font-size:14px;} .party-contact{font-size:12px;color:var(--text-muted);}
+    .arrow-box{text-align:center;font-size:22px;color:var(--purple);}
+  </style>
+</head>
+<body>
+<div class="admin-layout">
+  <aside class="admin-sidebar">
+    <div class="admin-logo">clutter<span>free</span><em>ng</em></div><div class="admin-badge">Admin Panel</div>
+    <nav class="admin-nav">
+      <a href="index.html" class="admin-link"><span>📊</span> Revenue Dashboard</a>
+      <a href="listings.html" class="admin-link"><span>📦</span> Listing Approvals</a>
+      <a href="orders.html" class="admin-link active"><span>🔒</span> Escrow Orders</a>
+      <a href="users.html" class="admin-link"><span>👥</span> User Management</a>
+      <div style="margin-top:auto;padding-top:24px;border-top:1px solid rgba(255,255,255,0.1);">
+        <a href="../index.html" class="admin-link"><span>🌐</span> View Site</a>
+        <div class="admin-link" onclick="Auth.logout()" style="cursor:pointer;"><span>🚪</span> Log Out</div>
+      </div>
+    </nav>
+  </aside>
+  <main class="admin-main">
+    <div class="admin-topbar"><h1 class="admin-page-title">Escrow Orders</h1><div id="orderCount" style="font-size:14px;color:var(--text-muted);"></div></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px;margin-bottom:24px;" id="escrowStrip"></div>
+    <div class="admin-card" style="padding:14px 16px;margin-bottom:16px;">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+        <input type="text" class="form-input" id="searchInput" placeholder="Search by title or buyer…" style="flex:1;min-width:200px;"/>
+        <select class="form-select" id="statusFilter" style="width:auto;" onchange="loadOrders()">
+          <option value="">All Statuses</option><option value="pending_payment">Pending Payment</option><option value="payment_confirmed">Payment Confirmed (Escrow)</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option>
+        </select>
+        <button class="btn-ghost" onclick="clearFilters()">Clear</button>
+      </div>
+    </div>
+    <div id="ordersWrap"></div>
+  </main>
+</div>
+
+<div class="modal-overlay" id="paymentModal">
+  <div class="modal" style="max-width:520px;">
+    <div class="modal-header"><div class="modal-title">💰 Confirm Payment Received</div><button class="modal-close" onclick="App.closeModal('paymentModal')">✕</button></div>
+    <div class="payment-confirm-box"><h4>⚠️ Manual Escrow Confirmation</h4><p>Only confirm if you have personally verified the payment in your Moniepoint account. This will notify the seller to deliver.</p></div>
+    <div id="paymentOrderSummary" style="margin-bottom:16px;"></div>
+    <div class="form-group"><label class="form-label">Payment Reference / Transaction ID <span class="required">*</span></label><input type="text" class="form-input" id="paymentRef" placeholder="E.g. PS12345678 or bank ref number"/></div>
+    <div class="form-group"><label class="form-label">Payment Method</label><select class="form-select" id="paymentMethod"><option value="paystack">Paystack</option><option value="bank_transfer">Bank Transfer (Moniepoint)</option><option value="cash">Cash (in-person)</option></select></div>
+    <button class="btn-success btn-lg" style="width:100%;" onclick="doConfirmPayment()">✅ Confirm — Notify Seller to Deliver</button>
+    <button class="btn-danger" style="width:100%;margin-top:8px;" onclick="doCancelOrder()">↩ Cancel Order & Restore Listing</button>
+  </div>
+</div>
+
+<script src="../js/config.js"></script><script src="../js/db.js"></script><script src="../js/auth.js"></script><script src="../js/app.js"></script>
+<script>
+let currentOrder=null;
+function init(){
+  if(!Auth.requireAdmin())return;
+  const stats=DB.Analytics.getStats();
+  document.getElementById('escrowStrip').innerHTML=`
+    <div class="kpi-card amber"><div class="kpi-icon">🔒</div><div class="kpi-label">Escrow Balance</div><div class="kpi-value">${App.money(stats.escrowBalance)}</div><div class="kpi-sub">Funds held</div></div>
+    <div class="kpi-card purple"><div class="kpi-icon">⏳</div><div class="kpi-label">Awaiting Confirmation</div><div class="kpi-value">${stats.pendingOrders||0}</div><div class="kpi-sub">Need payment check</div></div>
+    <div class="kpi-card green"><div class="kpi-icon">✅</div><div class="kpi-label">Completed</div><div class="kpi-value">${stats.completedOrders}</div><div class="kpi-sub">Funds released</div></div>`;
+  document.getElementById('searchInput').addEventListener('input',App.debounce(loadOrders,300));
+  loadOrders();
+}
+function clearFilters(){document.getElementById('searchInput').value='';document.getElementById('statusFilter').value='';loadOrders();}
+function loadOrders(){
+  const search=document.getElementById('searchInput').value.trim();
+  const status=document.getElementById('statusFilter').value;
+  const orders=DB.Orders.getAdmin({status:status||undefined,search:search||undefined,limit:100});
+  document.getElementById('orderCount').textContent=`${orders.length} order${orders.length!==1?'s':''}`;
+  const wrap=document.getElementById('ordersWrap');
+  if(!orders.length){wrap.innerHTML='<div style="text-align:center;padding:60px;color:var(--text-muted);"><div style="font-size:48px;margin-bottom:16px;">📭</div><h3 style="font-family:Syne,sans-serif;">No orders found</h3></div>';return;}
+  wrap.innerHTML=orders.map(orderRowHtml).join('');
+}
+function orderRowHtml(o){
+  const needsAction=o.status==='pending_payment', inEscrow=o.status==='payment_confirmed';
+  return `<div class="order-full-row" style="${needsAction?'border-color:var(--amber);':inEscrow?'border-color:var(--purple);':''}">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;">
+      <div><div style="font-family:Syne,sans-serif;font-weight:700;font-size:17px;">${App.esc(o.listingTitle)}</div><div style="font-size:12px;color:var(--text-muted);margin-top:2px;">Order #${o.id.slice(-6).toUpperCase()} · ${App.timeAgo(o.createdAt)}</div></div>
+      <div style="text-align:right;"><div style="font-family:Syne,sans-serif;font-weight:800;font-size:22px;color:var(--navy);">${App.money(o.itemPrice)}</div>${App.badge(o.status)}</div>
+    </div>
+    <div class="order-parties">
+      <div class="party-box"><div class="party-label">🛒 Buyer</div><div class="party-name">${App.esc(o.buyerName)}</div>${o.buyerPhone?`<div class="party-contact">📞 ${App.esc(o.buyerPhone)}</div>`:''}</div>
+      <div class="arrow-box">→<br/><span style="font-size:11px;color:var(--text-muted);">Escrow</span><br/>→</div>
+      <div class="party-box"><div class="party-label">📦 Seller</div><div class="party-name">${App.esc(o.sellerName)}</div></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+      <div style="font-size:13px;color:var(--text-muted);display:flex;flex-direction:column;gap:3px;">
+        <span>Service fee: <strong style="color:var(--purple);">${App.money(o.serviceFee)}</strong></span>
+        <span>Seller payout: <strong style="color:var(--success);">${App.money(o.sellerPayout)}</strong></span>
+        ${o.paymentRef?`<span>Ref: <code style="background:var(--slate);padding:2px 6px;border-radius:4px;font-size:11px;">${App.esc(o.paymentRef)}</code></span>`:''}
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        ${needsAction?`<button class="btn-primary" onclick="openPaymentModal('${o.id}')">💳 Confirm Payment</button>`:''}
+        ${inEscrow?`<div style="background:var(--purple-light);color:var(--purple);padding:8px 14px;border-radius:var(--radius-sm);font-size:13px;font-weight:600;">🔒 Waiting for buyer to confirm delivery</div><button class="btn-xs btn-xs-amber" onclick="openPaymentModal('${o.id}')">Edit</button>`:''}
+        ${o.status==='completed'?`<div style="color:var(--success);font-weight:600;font-size:13px;">✅ Completed — ${App.dateStr(o.deliveryConfirmedAt)}</div>`:''}
+        <a href="../pages/shared/order.html?id=${o.id}" target="_blank" class="btn-ghost" style="font-size:12px;padding:7px 12px;">View Order ↗</a>
+      </div>
+    </div></div>`;
+}
+function openPaymentModal(orderId){
+  currentOrder=DB.Orders.getAdmin({}).find(o=>o.id===orderId);
+  if(!currentOrder)return;
+  document.getElementById('paymentRef').value=currentOrder.paymentRef||'';
+  document.getElementById('paymentMethod').value=currentOrder.paymentMethod||'paystack';
+  document.getElementById('paymentOrderSummary').innerHTML=`<div style="background:var(--slate);border-radius:var(--radius-md);padding:14px;font-size:14px;display:flex;flex-direction:column;gap:6px;">
+    <div style="font-weight:700;">${App.esc(currentOrder.listingTitle)}</div>
+    <div style="display:flex;justify-content:space-between;"><span>Buyer pays</span><strong>${App.money(currentOrder.itemPrice)}</strong></div>
+    <div style="display:flex;justify-content:space-between;color:var(--text-muted);"><span>Platform fee</span><span>${App.money(currentOrder.serviceFee)}</span></div>
+    <div style="display:flex;justify-content:space-between;border-top:1px solid var(--border);padding-top:6px;"><span>Seller receives</span><strong style="color:var(--success);">${App.money(currentOrder.sellerPayout)}</strong></div>
+    <div style="display:flex;justify-content:space-between;"><span>Buyer</span><strong>${App.esc(currentOrder.buyerName)}</strong></div>
+    <div style="display:flex;justify-content:space-between;"><span>Seller</span><strong>${App.esc(currentOrder.sellerName)}</strong></div></div>`;
+  App.openModal('paymentModal');
+}
+function doConfirmPayment(){
+  const ref=document.getElementById('paymentRef').value.trim(), method=document.getElementById('paymentMethod').value;
+  if(!ref){App.toast('Please enter a payment reference number.','error');return;}
+  if(!confirm(`Confirm payment of ${App.money(currentOrder.itemPrice)} from ${currentOrder.buyerName}?\n\nThis notifies the seller to deliver and cannot be undone.`))return;
+  const {error}=DB.Orders.confirmPayment(currentOrder.id,ref,method);
+  App.closeModal('paymentModal');
+  if(error){App.toast(error,'error');return;}
+  App.toast(`Payment confirmed ✅ — ${currentOrder.sellerName} notified to deliver.`,'success',5000);
+  loadOrders();
+}
+function doCancelOrder(){
+  if(!confirm(`Cancel this order and restore the listing?\n\nBuyer: ${currentOrder.buyerName}\nItem: ${currentOrder.listingTitle}\n\nOnly cancel if no payment was received.`))return;
+  const {error}=DB.Orders.cancel(currentOrder.id,'Cancelled by admin — payment not received.');
+  App.closeModal('paymentModal');
+  if(error){App.toast(error,'error');return;}
+  App.toast('Order cancelled. Listing restored.','info');
+  loadOrders();
+}
+init();
+</script>
+</body>
+</html>

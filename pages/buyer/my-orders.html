@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>My Purchases — ClutterFree NG</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="../../css/main.css"/><link rel="stylesheet" href="../../css/dashboard.css"/>
+  <style>.cat-pill{padding:8px 16px;border-radius:100px;border:1.5px solid var(--border);font-size:13px;font-weight:600;cursor:pointer;background:white;}.cat-pill:hover,.cat-pill.active{background:var(--purple);color:white;border-color:var(--purple);}</style>
+</head>
+<body>
+<nav class="nav"><a href="/index.html" class="nav-logo">clutter<span>free</span><em>ng</em></a><div class="nav-auth" id="navAuth"></div></nav>
+<div class="dashboard-layout">
+  <aside class="sidebar" id="dashSidebar"></aside>
+  <main class="main-content">
+    <div class="page-header"><h1>My Purchases</h1><p>Items you have ordered</p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px;" id="filterTabs">
+      <button class="cat-pill active" onclick="filt('all',this)">All</button>
+      <button class="cat-pill" onclick="filt('pending_payment',this)">Awaiting Payment</button>
+      <button class="cat-pill" onclick="filt('payment_confirmed',this)">In Escrow</button>
+      <button class="cat-pill" onclick="filt('completed',this)">Completed</button>
+      <button class="cat-pill" onclick="filt('cancelled',this)">Cancelled</button>
+    </div>
+    <div id="ordersWrap"></div>
+  </main>
+</div>
+<script src="../../js/config.js"></script><script src="../../js/db.js"></script><script src="../../js/auth.js"></script><script src="../../js/app.js"></script><script src="../../js/dashnav.js"></script>
+<script>
+let all=[],profile=null;
+function init(){profile=DashNav.render('orders');if(!profile)return;App.renderNavUser();all=DB.Orders.getByBuyer(profile.id);render('all');}
+function filt(s,btn){document.querySelectorAll('#filterTabs .cat-pill').forEach(b=>b.classList.remove('active'));btn.classList.add('active');render(s);}
+function render(s){
+  const list=s==='all'?all:all.filter(o=>o.status===s);
+  const w=document.getElementById('ordersWrap');
+  if(!list.length){w.innerHTML=`<div style="text-align:center;padding:60px;"><div style="font-size:48px;margin-bottom:12px;">📭</div><h3 style="font-family:Syne,sans-serif;">No orders here</h3><p style="color:var(--text-muted);"><a href="/pages/shared/browse.html" style="color:var(--purple);">Browse listings →</a></p></div>`;return;}
+  w.innerHTML=list.map(o=>{
+    const img=o.listingImage?`<img src="${o.listingImage}" style="width:70px;height:70px;border-radius:var(--radius-sm);object-fit:cover;"/>`:`<div class="order-card-img">${App.catEmoji(o.listingCategory)}</div>`;
+    const action=o.status==='payment_confirmed'?`<div class="order-card-actions"><button class="btn-success" onclick="event.stopPropagation();confirmDelivery('${o.id}')">✅ Confirm Delivery</button></div>`:'';
+    return `<div class="order-card" onclick="window.location.href='/pages/shared/order.html?id=${o.id}'" style="margin-bottom:14px;cursor:pointer;">
+      ${img}<div class="order-card-body"><div class="order-card-title">${App.esc(o.listingTitle)}</div>
+      <div class="order-card-meta">Seller: ${App.esc(o.sellerName)} · ${App.timeAgo(o.createdAt)}</div>
+      <div style="display:flex;gap:10px;align-items:center;"><div class="order-card-price">${App.money(o.itemPrice)}</div>${App.badge(o.status)}</div>${action}</div></div>`;
+  }).join('');
+}
+function confirmDelivery(orderId){
+  if(!confirm('Confirm you received this item? This releases payment to the seller.'))return;
+  const {error}=DB.Orders.confirmDelivery(orderId, profile.id);
+  if(error){App.toast(error,'error');return;}
+  App.toast('Delivery confirmed!','success');
+  all=all.map(o=>o.id===orderId?{...o,status:'completed'}:o);
+  render('all');
+}
+init();
+</script>
+</body>
+</html>

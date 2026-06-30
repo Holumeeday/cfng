@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>My Profile — ClutterFree NG</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="../../css/main.css"/><link rel="stylesheet" href="../../css/dashboard.css"/>
+</head>
+<body>
+<nav class="nav"><a href="/index.html" class="nav-logo">clutter<span>free</span><em>ng</em></a><div class="nav-auth" id="navAuth"></div></nav>
+<div class="dashboard-layout">
+  <aside class="sidebar" id="dashSidebar"></aside>
+  <main class="main-content">
+    <div class="page-header"><h1>My Profile</h1><p>Manage your account information</p></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;" id="grid"></div>
+  </main>
+</div>
+<script src="../../js/config.js"></script><script src="../../js/db.js"></script><script src="../../js/auth.js"></script><script src="../../js/app.js"></script><script src="../../js/dashnav.js"></script>
+<script>
+let profile=null;
+function init(){
+  profile=DashNav.render('profile'); if(!profile)return;
+  App.renderNavUser();
+  const inits=profile.name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+  const listings=profile.role==='seller'?DB.Listings.getBySeller(profile.id):[];
+  const orders=profile.role==='seller'?DB.Orders.getBySeller(profile.id):DB.Orders.getByBuyer(profile.id);
+  const completed=orders.filter(o=>o.status==='completed');
+
+  document.getElementById('grid').innerHTML=`
+    <div class="card">
+      <div class="card-title">Account Details</div>
+      <div id="profileAlert"></div>
+      <div style="display:flex;align-items:center;gap:16px;margin-bottom:24px;">
+        <div style="width:64px;height:64px;border-radius:50%;background:var(--purple);display:flex;align-items:center;justify-content:center;font-family:Syne,sans-serif;font-weight:700;font-size:24px;color:white;">${inits}</div>
+        <div><div style="font-family:Syne,sans-serif;font-weight:700;font-size:18px;">${App.esc(profile.name)}</div><div style="font-size:13px;color:var(--text-muted);">${profile.role.charAt(0).toUpperCase()+profile.role.slice(1)}${profile.verified?' · ✅ Verified':''}</div></div>
+      </div>
+      <div class="form-group"><label class="form-label">Full Name</label><input type="text" class="form-input" id="nameInput" value="${App.esc(profile.name)}"/></div>
+      <div class="form-group"><label class="form-label">Phone Number</label><input type="tel" class="form-input" id="phoneInput" value="${App.esc(profile.phone||'')}" placeholder="080XXXXXXXX"/></div>
+      <div class="form-group"><label class="form-label">Email Address</label><input type="email" class="form-input" disabled value="${App.esc(profile.email)}" style="background:var(--slate);color:var(--text-muted);"/></div>
+      <button class="btn-primary" id="saveBtn" onclick="saveProfile()">Save Changes</button>
+    </div>
+    <div>
+      <div class="card">
+        <div class="card-title">Change Password</div>
+        <div id="passAlert"></div>
+        <div class="form-group"><label class="form-label">New Password</label><input type="password" class="form-input" id="newPass" placeholder="Min. 6 characters"/></div>
+        <div class="form-group"><label class="form-label">Confirm Password</label><input type="password" class="form-input" id="confirmPass" placeholder="Repeat new password"/></div>
+        <button class="btn-outline" onclick="changePassword()">Update Password</button>
+      </div>
+      <div class="card" style="margin-top:0;"><div class="card-title">Account Stats</div>
+        <div style="display:flex;flex-direction:column;gap:12px;font-size:14px;">
+          <div style="display:flex;justify-content:space-between;"><span style="color:var(--text-muted);">Member since</span><strong>${App.dateStr(profile.createdAt)}</strong></div>
+          ${profile.role==='seller'?`
+          <div style="display:flex;justify-content:space-between;"><span style="color:var(--text-muted);">Listings created</span><strong>${listings.length}</strong></div>
+          <div style="display:flex;justify-content:space-between;"><span style="color:var(--text-muted);">Items sold</span><strong>${completed.length}</strong></div>
+          <div style="display:flex;justify-content:space-between;"><span style="color:var(--text-muted);">Total earned</span><strong>${App.money(completed.reduce((s,o)=>s+(o.sellerPayout||0),0))}</strong></div>`:`
+          <div style="display:flex;justify-content:space-between;"><span style="color:var(--text-muted);">Orders placed</span><strong>${orders.length}</strong></div>
+          <div style="display:flex;justify-content:space-between;"><span style="color:var(--text-muted);">Completed</span><strong>${completed.length}</strong></div>`}
+        </div>
+      </div>
+      <div class="card" style="border-color:var(--danger);margin-top:0;"><div class="card-title" style="color:var(--danger);">Danger Zone</div>
+        <p style="font-size:14px;color:var(--text-muted);margin-bottom:16px;">Log out of your account on this device.</p>
+        <button class="btn-danger" onclick="Auth.logout()">Log Out</button>
+      </div>
+    </div>`;
+}
+function saveProfile(){
+  const btn=document.getElementById('saveBtn');
+  const name=document.getElementById('nameInput').value.trim();
+  const phone=document.getElementById('phoneInput').value.trim();
+  if(!name){document.getElementById('profileAlert').innerHTML='<div class="alert alert-error">Name cannot be empty.</div>';return;}
+  btn.disabled=true;btn.textContent='Saving…';
+  const {error}=DB.Users.update(profile.id,{name,phone});
+  btn.disabled=false;btn.textContent='Save Changes';
+  document.getElementById('profileAlert').innerHTML=error?`<div class="alert alert-error">${App.esc(error)}</div>`:'<div class="alert alert-success">Profile updated.</div>';
+  if(!error) setTimeout(init,800);
+}
+function changePassword(){
+  const np=document.getElementById('newPass').value, cp=document.getElementById('confirmPass').value;
+  const box=document.getElementById('passAlert');
+  if(!np||np.length<6){box.innerHTML='<div class="alert alert-error">Password must be at least 6 characters.</div>';return;}
+  if(np!==cp){box.innerHTML='<div class="alert alert-error">Passwords do not match.</div>';return;}
+  const {error}=Auth.updatePassword(profile.id,np);
+  box.innerHTML=error?`<div class="alert alert-error">${App.esc(error)}</div>`:'<div class="alert alert-success">Password updated.</div>';
+  document.getElementById('newPass').value='';document.getElementById('confirmPass').value='';
+}
+init();
+</script>
+</body>
+</html>

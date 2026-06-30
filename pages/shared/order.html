@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Order Details — ClutterFree NG</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="../../css/main.css"/><link rel="stylesheet" href="../../css/dashboard.css"/>
+</head>
+<body>
+<nav class="nav"><a href="/index.html" class="nav-logo">clutter<span>free</span><em>ng</em></a><div class="nav-auth" id="navAuth"></div></nav>
+<div class="dashboard-layout">
+  <aside class="sidebar" id="dashSidebar"></aside>
+  <main class="main-content"><div id="pageContent"><div class="spinner"></div></div></main>
+</div>
+<script src="../../js/config.js"></script><script src="../../js/db.js"></script><script src="../../js/auth.js"></script><script src="../../js/app.js"></script><script src="../../js/dashnav.js"></script>
+<script>
+const STEPS=[
+  {key:'pending_payment',   label:'Order Placed'},
+  {key:'payment_confirmed', label:'Payment Confirmed'},
+  {key:'completed',         label:'Completed'},
+];
+function stepIdx(s){const i=STEPS.findIndex(x=>x.key===s);return i===-1?0:i;}
+
+function init(){
+  const profile=DashNav.render('orders'); if(!profile)return;
+  App.renderNavUser();
+  const id=App.param('id');
+  const order=DB.Orders.getById(id);
+  if(!order){document.getElementById('pageContent').innerHTML='<p>Order not found.</p>';return;}
+  const isBuyer=profile.id===order.buyerId, isSeller=profile.id===order.sellerId;
+  if(!isBuyer&&!isSeller&&profile.role!=='admin'){document.getElementById('pageContent').innerHTML='<p>Access denied.</p>';return;}
+
+  const cur=stepIdx(order.status);
+  const pct=Math.min(100,Math.round((cur/(STEPS.length-1))*100));
+  const progressBar=`<div style="margin-bottom:28px;">
+    <div style="display:flex;justify-content:space-between;margin-bottom:8px;">${STEPS.map((s,i)=>`<div style="flex:1;text-align:center;font-size:11px;font-weight:600;color:${i<=cur?'var(--purple)':'var(--text-muted)'};">${s.label}</div>`).join('')}</div>
+    <div style="height:6px;background:var(--purple-light);border-radius:3px;overflow:hidden;"><div style="height:100%;width:${pct}%;background:var(--purple);border-radius:3px;"></div></div></div>`;
+
+  const imgEl=order.listingImage?`<img src="${order.listingImage}" style="width:100%;height:220px;object-fit:cover;border-radius:var(--radius-md);"/>`:`<div style="width:100%;height:220px;background:var(--purple-light);display:flex;align-items:center;justify-content:center;font-size:64px;border-radius:var(--radius-md);">${App.catEmoji(order.listingCategory)}</div>`;
+
+  let actions='';
+  if(isBuyer&&order.status==='payment_confirmed'){
+    actions=`<div class="alert alert-info" style="margin-bottom:16px;">📦 The seller has been notified to deliver. Once you receive it, confirm below.</div>
+      <button class="btn-success btn-lg" style="width:100%;" onclick="confirmDelivery('${order.id}')">✅ I Have Received the Item — Release Payment</button>`;
+  }
+  if(isBuyer&&order.status==='pending_payment'){
+    actions=`<div class="alert alert-warning">⏳ Your payment is being verified. We'll notify you once confirmed (usually within 30 minutes).</div>`;
+  }
+  if(isSeller&&order.status==='payment_confirmed'){
+    actions=`<div class="alert alert-success">💰 Payment confirmed! Please deliver to the buyer as soon as possible.</div>
+      <div style="background:var(--slate);border-radius:var(--radius-md);padding:16px;margin-top:12px;">
+        <div style="font-weight:700;margin-bottom:8px;">Buyer Contact:</div><div style="font-size:14px;">${App.esc(order.buyerName)}</div>
+        ${order.buyerPhone?`<div style="font-size:14px;color:var(--text-muted);">📞 ${App.esc(order.buyerPhone)}</div>`:''}</div>`;
+  }
+
+  document.getElementById('pageContent').innerHTML=`
+    <div class="page-header"><h1>Order #${order.id.slice(-6).toUpperCase()}</h1><p>Placed ${App.dateStr(order.createdAt)} · ${App.badge(order.status)}</p></div>
+    ${progressBar}
+    <div style="display:grid;grid-template-columns:1fr 360px;gap:24px;">
+      <div>
+        <div class="card"><div class="card-title">Item</div>${imgEl}
+          <h3 style="font-family:Syne,sans-serif;font-weight:700;font-size:20px;margin:16px 0 8px;">${App.esc(order.listingTitle)}</h3>
+          <a href="/pages/shared/listing.html?id=${order.listingId}" style="color:var(--purple);font-size:14px;">View original listing →</a>
+        </div>
+        ${actions?`<div class="card">${actions}</div>`:''}
+        <div class="card"><div class="card-title">Order Timeline</div>
+          <div class="timeline">${order.timeline.map(t=>`<div class="timeline-item done"><div class="timeline-time">${App.dateTime(t.at)}</div><div class="timeline-note">${App.esc(t.note)}</div></div>`).join('')}</div>
+        </div>
+      </div>
+      <div>
+        <div class="card"><div class="card-title">Payment Summary</div>
+          <div style="display:flex;flex-direction:column;gap:10px;font-size:15px;">
+            <div style="display:flex;justify-content:space-between;"><span>Item Price</span><strong>${App.money(order.itemPrice)}</strong></div>
+            <div style="display:flex;justify-content:space-between;color:var(--text-muted);font-size:13px;"><span>Platform Fee (7%)</span><span>−${App.money(order.serviceFee)}</span></div>
+            <div style="display:flex;justify-content:space-between;border-top:1px solid var(--border);padding-top:10px;font-weight:700;"><span>Seller Receives</span><span style="color:var(--success);">${App.money(order.sellerPayout)}</span></div>
+          </div>
+          ${order.paymentRef?`<div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border);font-size:12px;color:var(--text-muted);">Ref: <strong>${App.esc(order.paymentRef)}</strong></div>`:''}
+        </div>
+        <div class="card"><div class="card-title">Parties</div>
+          <div style="font-size:14px;display:flex;flex-direction:column;gap:8px;">
+            <div><span style="color:var(--text-muted);">Buyer</span><br/><strong>${App.esc(order.buyerName)}</strong></div>
+            <div><span style="color:var(--text-muted);">Seller</span><br/><strong>${App.esc(order.sellerName)}</strong></div>
+            <div><span style="color:var(--text-muted);">Escrow</span><br/><strong>ClutterFree NG</strong></div>
+          </div>
+        </div>
+        <div class="card" style="border-color:var(--amber);background:var(--amber-light);">
+          <div style="font-size:13px;font-weight:700;color:#92400E;margin-bottom:8px;">Need Help?</div>
+          <p style="font-size:13px;color:#78350F;">Contact our team via WhatsApp for any issues.</p>
+          <a href="https://wa.me/2348079818241?text=Order ${order.id}" target="_blank" class="btn-amber" style="display:inline-block;margin-top:12px;font-size:13px;padding:8px 16px;">📞 WhatsApp Support</a>
+        </div>
+      </div>
+    </div>`;
+}
+function confirmDelivery(orderId){
+  if(!confirm('Confirm you have received this item? This permanently releases payment to the seller.'))return;
+  const profile=Auth.getCurrentProfile();
+  const {error}=DB.Orders.confirmDelivery(orderId, profile.id);
+  if(error){App.toast(error,'error');return;}
+  App.toast('✅ Delivery confirmed! Seller will be paid shortly.','success');
+  setTimeout(()=>location.reload(),1200);
+}
+init();
+</script>
+</body>
+</html>

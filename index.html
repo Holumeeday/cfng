@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>ClutterFree NG — Declutter. Sell. Trust.</title>
+  <meta name="description" content="Nigeria's safest marketplace for pre-owned items. Every transaction escrow-protected. Based in Abuja."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="css/main.css"/>
+  <link rel="stylesheet" href="css/landing.css"/>
+</head>
+<body>
+<nav class="nav">
+  <a href="/index.html" class="nav-logo">clutter<span>free</span><em>ng</em></a>
+  <div class="nav-links">
+    <a href="/pages/shared/browse.html">Browse Items</a>
+    <a href="/pages/shared/how-it-works.html">How It Works</a>
+    <a href="/pages/seller/sell.html">Sell an Item</a>
+  </div>
+  <div class="nav-auth" id="navAuth"></div>
+  <button class="nav-mobile-toggle" onclick="toggleMobileMenu()">☰</button>
+</nav>
+<div class="mobile-menu" id="mobileMenu">
+  <a href="/pages/shared/browse.html">Browse Items</a>
+  <a href="/pages/shared/how-it-works.html">How It Works</a>
+  <a href="/pages/seller/sell.html">Sell an Item</a>
+  <a href="/pages/auth/login.html">Log In</a>
+  <a href="/pages/auth/register.html">Get Started →</a>
+</div>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-badge">🔒 Every transaction escrow-protected</div>
+  <h1 class="hero-title">Turn your clutter<br/><span class="gradient-text">into cash — safely.</span></h1>
+  <p class="hero-sub">ClutterFree NG connects Abuja's buyers and sellers through a secure escrow system. We verify every listing, hold your payment, and only release funds after confirmed delivery.</p>
+  <div class="hero-cta">
+    <a href="/pages/auth/register.html?role=seller" class="btn-primary btn-lg">Start Selling Free</a>
+    <a href="/pages/shared/browse.html" class="btn-outline btn-lg">Browse Items</a>
+  </div>
+  <div class="hero-trust-strip">
+    <div class="trust-item"><span class="trust-number">₦0</span><span class="trust-label">Scams Reported</span></div>
+    <div class="trust-divider"></div>
+    <div class="trust-item"><span class="trust-number">7%</span><span class="trust-label">Only on Success</span></div>
+    <div class="trust-divider"></div>
+    <div class="trust-item"><span class="trust-number">48hrs</span><span class="trust-label">Avg. Time to Buyer</span></div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="section-how">
+  <div class="page-container">
+    <div class="section-label">THE PROCESS</div>
+    <h2 class="section-title">Simple. Safe. Fast.</h2>
+    <div class="process-track">
+      <div class="process-step"><div class="step-icon">📦</div><div class="step-tag seller-tag">SELLER</div><h3>List Your Item</h3><p>Upload photos, set price. Our team reviews and approves within 24 hours.</p></div>
+      <div class="process-arrow">→</div>
+      <div class="process-step"><div class="step-icon">🛒</div><div class="step-tag buyer-tag">BUYER</div><h3>Browse & Buy</h3><p>Find verified listings. Pay ClutterFree NG — never the seller directly.</p></div>
+      <div class="process-arrow">→</div>
+      <div class="process-step"><div class="step-icon">🛡️</div><div class="step-tag escrow-tag">ESCROW</div><h3>We Hold It Safe</h3><p>We confirm payment then notify the seller to deliver. Money is safe with us.</p></div>
+      <div class="process-arrow">→</div>
+      <div class="process-step"><div class="step-icon">💸</div><div class="step-tag paid-tag">DONE</div><h3>Everyone Wins</h3><p>Buyer confirms delivery. We release funds to seller. Clean, safe, done.</p></div>
+    </div>
+    <div class="text-center mt-32"><a href="/pages/shared/how-it-works.html" class="btn-ghost-purple">Full Process Explained →</a></div>
+  </div>
+</section>
+
+<!-- CATEGORIES -->
+<section class="section-categories">
+  <div class="page-container">
+    <div class="section-label">CATEGORIES</div>
+    <h2 class="section-title">What's Being Decluttered</h2>
+    <div class="category-grid" id="catGrid"></div>
+  </div>
+</section>
+
+<!-- LISTINGS -->
+<section class="section-listings">
+  <div class="page-container">
+    <div class="section-label">LIVE LISTINGS</div>
+    <h2 class="section-title">Recently Approved Items</h2>
+    <div class="listings-grid" id="featuredGrid"><div class="spinner"></div></div>
+    <div class="text-center mt-32"><a href="/pages/shared/browse.html" class="btn-primary">View All Listings</a></div>
+  </div>
+</section>
+
+<!-- CTA BANNER -->
+<section class="cta-banner">
+  <div class="cta-banner-inner page-container">
+    <div class="cta-banner-text">
+      <h2>Ready to declutter?</h2>
+      <p>List your items free. We'll find you a verified buyer in Abuja — fast, safe, no scams.</p>
+    </div>
+    <a href="/pages/auth/register.html?role=seller" class="btn-amber btn-lg">List an Item Free →</a>
+  </div>
+</section>
+
+<!-- WHY US -->
+<section style="padding:80px 40px;background:var(--white);">
+  <div class="page-container text-center">
+    <div class="section-label">WHY CLUTTERFREENG</div>
+    <h2 class="section-title">Built on trust. Driven by safety.</h2>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:24px;max-width:900px;margin:0 auto;">
+      <div style="padding:28px;border:1px solid var(--border);border-radius:var(--radius-lg);text-align:left;"><div style="font-size:32px;margin-bottom:12px;">✅</div><h3 style="font-size:17px;margin-bottom:8px;">Verified Listings</h3><p style="font-size:14px;color:var(--text-muted);">Every listing reviewed by our team before going live. No fakes.</p></div>
+      <div style="padding:28px;border:1px solid var(--border);border-radius:var(--radius-lg);text-align:left;"><div style="font-size:32px;margin-bottom:12px;">🔒</div><h3 style="font-size:17px;margin-bottom:8px;">Escrow Payment</h3><p style="font-size:14px;color:var(--text-muted);">Buyers never pay sellers directly. Funds held safely until delivery confirmed.</p></div>
+      <div style="padding:28px;border:1px solid var(--border);border-radius:var(--radius-lg);text-align:left;"><div style="font-size:32px;margin-bottom:12px;">⚡</div><h3 style="font-size:17px;margin-bottom:8px;">Fast Connections</h3><p style="font-size:14px;color:var(--text-muted);">We actively match sellers with buyers. Faster than posting and waiting alone.</p></div>
+      <div style="padding:28px;border:1px solid var(--border);border-radius:var(--radius-lg);text-align:left;"><div style="font-size:32px;margin-bottom:12px;">📞</div><h3 style="font-size:17px;margin-bottom:8px;">Human Support</h3><p style="font-size:14px;color:var(--text-muted);">Real people managing every transaction. Call or WhatsApp us anytime.</p></div>
+    </div>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="footer-top page-container">
+    <div class="footer-brand">
+      <div class="footer-logo">clutter<span>free</span><em>ng</em></div>
+      <p>Abuja's safest marketplace for pre-owned items. Every transaction escrow-protected.</p>
+      <div class="footer-contact">
+        <span>📞 <a href="https://wa.me/2348079818241" style="color:inherit;">080 7981 8241</a></span>
+        <span>📸 @clutterfreeng</span>
+      </div>
+    </div>
+    <div class="footer-links">
+      <div class="footer-col"><h4>Platform</h4><a href="/pages/shared/browse.html">Browse Items</a><a href="/pages/seller/sell.html">Sell an Item</a><a href="/pages/shared/how-it-works.html">How It Works</a></div>
+      <div class="footer-col"><h4>Account</h4><a href="/pages/auth/login.html">Log In</a><a href="/pages/auth/register.html">Register</a></div>
+      <div class="footer-col"><h4>Company</h4><a href="/pages/shared/how-it-works.html">About</a><a href="https://wa.me/2348079818241">Contact</a></div>
+    </div>
+  </div>
+  <div class="footer-bottom page-container">
+    <span>© 2026 ClutterFree NG. All rights reserved.</span>
+    <span>🔒 Escrow-protected · Built in Abuja</span>
+  </div>
+</footer>
+
+<script src="js/config.js"></script>
+<script src="js/db.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/app.js"></script>
+<script>
+  document.getElementById('catGrid').innerHTML = App.CATEGORIES.map(c=>
+    `<a href="/pages/shared/browse.html?cat=${c.id}" class="category-card"><span class="cat-emoji">${c.emoji}</span><span class="cat-name">${c.name}</span></a>`
+  ).join('');
+
+  const listings = DB.Listings.getApproved({ limit: 8 });
+  const grid = document.getElementById('featuredGrid');
+  grid.innerHTML = listings.length
+    ? listings.map(l => App.listingCard(l, '/pages/shared/listing.html')).join('')
+    : '<p style="color:var(--text-muted);grid-column:1/-1;text-align:center;padding:40px;">No listings yet. Be the first to sell!</p>';
+
+  App.renderNavUser();
+</script>
+</body>
+</html>

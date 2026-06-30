@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Listing — ClutterFree NG</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="../../css/main.css"/><link rel="stylesheet" href="../../css/landing.css"/>
+  <style>
+    .listing-page{max-width:1100px;margin:40px auto;padding:0 24px;display:grid;grid-template-columns:1fr 380px;gap:40px;}
+    @media(max-width:900px){.listing-page{grid-template-columns:1fr;}}
+    .main-image{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:var(--radius-lg);background:var(--purple-light);display:flex;align-items:center;justify-content:center;font-size:80px;margin-bottom:10px;}
+    .thumb-strip{display:flex;gap:8px;flex-wrap:wrap;}
+    .thumb{width:72px;height:72px;border-radius:var(--radius-sm);object-fit:cover;cursor:pointer;border:2px solid transparent;}
+    .thumb:hover,.thumb.active{border-color:var(--purple);}
+    .buy-box{background:white;border:1px solid var(--border);border-radius:var(--radius-xl);padding:28px;position:sticky;top:84px;}
+    .listing-price{font-family:'Syne',sans-serif;font-size:34px;font-weight:800;color:var(--navy);margin-bottom:6px;}
+    .listing-title-lg{font-family:'Syne',sans-serif;font-size:24px;font-weight:800;margin-bottom:12px;}
+    .listing-meta-row{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:20px;}
+    .listing-meta-item{font-size:13px;color:var(--text-muted);}
+    .listing-meta-item strong{color:var(--navy);}
+    .escrow-callout{background:var(--purple-light);border:1px solid var(--purple-mid);border-radius:var(--radius-md);padding:16px;margin:20px 0;font-size:13px;color:#4C1D95;}
+  </style>
+</head>
+<body>
+<nav class="nav">
+  <a href="/index.html" class="nav-logo">clutter<span>free</span><em>ng</em></a>
+  <div class="nav-links"><a href="/pages/shared/browse.html">← Back to Listings</a></div>
+  <div class="nav-auth" id="navAuth"></div>
+</nav>
+<div id="pageBody" style="padding:60px 24px;max-width:1100px;margin:0 auto;"><div class="spinner"></div></div>
+
+<div class="modal-overlay" id="buyModal">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">🔒 Confirm Your Order</div><button class="modal-close" onclick="App.closeModal('buyModal')">✕</button></div>
+    <div id="modalAlertBox"></div>
+    <p style="font-size:14px;color:var(--text-muted);margin-bottom:20px;">You are about to place an order. Payment goes to <strong>ClutterFree NG</strong> (not the seller directly). Funds are released to the seller only after you confirm delivery.</p>
+    <div id="orderSummary" style="background:var(--slate);border-radius:var(--radius-md);padding:16px;margin-bottom:20px;font-size:14px;"></div>
+    <div class="form-group"><label class="form-label">Your Phone Number (for delivery)</label><input type="tel" class="form-input" id="buyerPhone" placeholder="080XXXXXXXX"/></div>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">After clicking below, you'll be redirected to <strong>Paystack</strong> to pay securely.</p>
+    <button class="btn-amber btn-lg" style="width:100%;" onclick="doPaystack()">Pay with Paystack →</button>
+    <div style="text-align:center;margin-top:12px;font-size:12px;color:var(--text-muted);">Powered by Paystack · Your card details are never stored</div>
+  </div>
+</div>
+
+<script src="https://js.paystack.co/v1/inline.js"></script>
+<script src="../../js/config.js"></script><script src="../../js/db.js"></script><script src="../../js/auth.js"></script><script src="../../js/app.js"></script>
+<script>
+let listing=null, profile=null;
+function init(){
+  const id=App.param('id');
+  if(!id){document.getElementById('pageBody').innerHTML='<p>Listing not found.</p>';return;}
+  App.renderNavUser();
+  profile=Auth.getCurrentProfile();
+  listing=DB.Listings.getById(id);
+  if(!listing){document.getElementById('pageBody').innerHTML='<p style="text-align:center;padding:60px;">Listing not found or removed.</p>';return;}
+  render();
+}
+function render(){
+  const imgs=listing.images||[];
+  const mainImg=imgs.length?`<img src="${imgs[0]}" id="mainImg" class="main-image" alt="${App.esc(listing.title)}"/>`:`<div class="main-image">${App.catEmoji(listing.category)}</div>`;
+  const thumbs=imgs.slice(1).map(u=>`<img src="${u}" class="thumb" onclick="document.getElementById('mainImg').src='${u}'"/>`).join('');
+  const isOwn=profile && profile.id===listing.sellerId;
+  const isSold=['sold','reserved'].includes(listing.status);
+  let buySection='';
+  if(!profile){
+    buySection=`<a href="/pages/auth/login.html" class="btn-primary btn-lg" style="width:100%;display:block;text-align:center;">Log in to Buy</a>`;
+  } else if(isOwn){
+    buySection=`<div class="alert alert-info">This is your own listing.</div>`;
+  } else if(isSold){
+    buySection=`<div class="alert alert-warning">This item is no longer available.</div>`;
+  } else if(listing.status==='approved'){
+    buySection=`<button class="btn-amber btn-lg" style="width:100%;" onclick="openBuyModal()">🛒 Buy This Item</button>
+      <div class="escrow-callout" style="margin-top:16px;">🔒 <strong>Escrow Protected:</strong> Your payment goes to ClutterFree NG, not directly to the seller. Funds release only after you confirm delivery.</div>`;
+  }
+  document.getElementById('pageBody').innerHTML=`
+    <div class="listing-page">
+      <div>
+        <div>${mainImg}<div class="thumb-strip">${thumbs}</div></div>
+        <div style="margin-top:32px;">
+          <div class="section-label">${App.catName(listing.category)}</div>
+          <h1 class="listing-title-lg">${App.esc(listing.title)}</h1>
+          <div class="listing-meta-row">
+            <div class="listing-meta-item">📍 <strong>${App.esc(listing.location)}</strong></div>
+            <div class="listing-meta-item">🔧 Condition: <strong>${App.esc(listing.condition)}</strong></div>
+            <div class="listing-meta-item">👁️ <strong>${listing.views||0}</strong> views</div>
+            <div class="listing-meta-item">📅 Listed <strong>${App.timeAgo(listing.createdAt)}</strong></div>
+          </div>
+          ${App.badge(listing.status)}
+        </div>
+        <div style="margin-top:28px;"><h3 style="font-family:Syne,sans-serif;font-weight:700;font-size:18px;margin-bottom:12px;">About this item</h3><p style="line-height:1.8;color:var(--text-muted);">${App.esc(listing.description)}</p></div>
+        <div style="margin-top:28px;padding:20px;background:var(--slate);border-radius:var(--radius-md);"><h4 style="font-family:Syne,sans-serif;font-weight:700;margin-bottom:8px;">Sold by</h4><p style="color:var(--text-muted);font-size:14px;">${App.esc(listing.sellerName)} · Verified Seller</p></div>
+      </div>
+      <div>
+        <div class="buy-box">
+          <div class="listing-price">${App.money(listing.price)}</div>
+          <div style="font-size:13px;color:var(--text-muted);margin-bottom:20px;">You pay this to ClutterFree NG (escrow)</div>
+          ${buySection}
+          <div style="margin-top:24px;padding-top:20px;border-top:1px solid var(--border);">
+            <div style="font-size:13px;font-weight:600;color:var(--text-muted);margin-bottom:10px;">HOW PAYMENT WORKS</div>
+            <div style="font-size:13px;color:var(--text-muted);display:flex;flex-direction:column;gap:8px;">
+              <div>1️⃣ You pay ClutterFree NG</div><div>2️⃣ We notify the seller</div><div>3️⃣ Seller delivers to you</div><div>4️⃣ You confirm receipt</div><div>5️⃣ Seller gets paid</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+function openBuyModal(){
+  if(!profile){window.location.href='/pages/auth/login.html';return;}
+  document.getElementById('orderSummary').innerHTML=`
+    <div style="font-weight:600;margin-bottom:10px;">${App.esc(listing.title)}</div>
+    <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span>Item Price</span><strong>${App.money(listing.price)}</strong></div>
+    <div style="display:flex;justify-content:space-between;border-top:1px solid var(--border);margin-top:8px;padding-top:8px;font-weight:700;"><span>You Pay Now</span><span>${App.money(listing.price)}</span></div>`;
+  if(profile.phone) document.getElementById('buyerPhone').value=profile.phone;
+  App.openModal('buyModal');
+}
+function doPaystack(){
+  const phone=document.getElementById('buyerPhone').value.trim();
+  const alertBox=document.getElementById('modalAlertBox');
+  App.loading(true,'Reserving item…');
+  const {data:order,error}=DB.Orders.create({buyerId:profile.id,buyerName:profile.name,buyerPhone:phone,listingId:listing.id});
+  App.loading(false);
+  if(error){alertBox.innerHTML=`<div class="alert alert-error">${App.esc(error)}</div>`;return;}
+  DB.payWithPaystack({
+    email: profile.email,
+    amount: listing.price,
+    orderId: order.id,
+    onSuccess: (res)=>{
+      DB.Orders._update(order.id, { paymentRef: res.reference, paymentMethod:'paystack' });
+      App.closeModal('buyModal');
+      App.toast('Payment submitted! Our team will confirm shortly.','success',6000);
+      setTimeout(()=>window.location.href=`/pages/shared/order.html?id=${order.id}`,1500);
+    },
+    onClose: ()=>{
+      DB.Orders.cancel(order.id,'Payment window closed by buyer.');
+      App.toast('Order cancelled. Item available again.','info');
+    },
+  });
+}
+init();
+</script>
+</body>
+</html>

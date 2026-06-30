@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How It Works — ClutterFree NG</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../css/main.css" />
+  <link rel="stylesheet" href="../../css/landing.css" />
+  <style>
+    .hiw-hero { background:linear-gradient(160deg,var(--navy) 0%,#1A2E44 100%);padding:80px 40px;text-align:center; }
+    .hiw-hero h1 { font-size:clamp(30px,5vw,54px);font-weight:800;color:white;margin-bottom:16px; }
+    .hiw-hero p  { font-size:18px;color:rgba(255,255,255,0.65);max-width:560px;margin:0 auto; }
+    .hiw-section { padding:80px 40px; }
+    .hiw-section:nth-child(even) { background:var(--slate); }
+    .hiw-steps { max-width:760px;margin:0 auto; }
+    .hiw-step  { display:grid;grid-template-columns:64px 1fr;gap:24px;margin-bottom:40px;align-items:flex-start; }
+    .hiw-step-num { width:64px;height:64px;border-radius:50%;background:var(--purple);color:white;font-family:'Syne',sans-serif;font-weight:800;font-size:22px;display:flex;align-items:center;justify-content:center;flex-shrink:0; }
+    .hiw-step-num.amber { background:var(--amber);color:var(--navy); }
+    .hiw-step-num.green { background:#10B981;color:white; }
+    .hiw-step h3 { font-family:'Syne',sans-serif;font-weight:700;font-size:20px;margin-bottom:8px; }
+    .hiw-step p  { color:var(--text-muted);line-height:1.7; }
+    .hiw-connector { width:2px;height:32px;background:var(--border);margin:0 0 8px 31px; }
+    .fee-table   { max-width:560px;margin:0 auto;background:white;border:1px solid var(--border);border-radius:var(--radius-xl);overflow:hidden; }
+    .fee-row     { display:flex;justify-content:space-between;padding:16px 24px;border-bottom:1px solid var(--border);font-size:15px; }
+    .fee-row:last-child { border-bottom:none; }
+    .fee-row.highlight { background:var(--purple-light);font-weight:700; }
+    .faq-item    { border:1px solid var(--border);border-radius:var(--radius-md);margin-bottom:10px;overflow:hidden; }
+    .faq-q       { padding:16px 20px;font-weight:600;cursor:pointer;display:flex;justify-content:space-between;align-items:center;transition:var(--transition); }
+    .faq-q:hover { background:var(--slate); }
+    .faq-a       { padding:0 20px;max-height:0;overflow:hidden;transition:max-height 0.3s ease,padding 0.3s; }
+    .faq-a.open  { padding:0 20px 16px;max-height:300px; }
+    .faq-a p     { color:var(--text-muted);font-size:14px;line-height:1.7; }
+  </style>
+</head>
+<body>
+
+<nav class="nav">
+  <a href="/index.html" class="nav-logo">clutter<span>free</span><em>ng</em></a>
+  <div class="nav-links">
+    <a href="/pages/shared/browse.html">Browse Items</a>
+    <a href="/pages/seller/sell.html">Sell an Item</a>
+  </div>
+  <div class="nav-auth" id="navAuth"></div>
+  <button class="nav-mobile-toggle" onclick="toggleMobileMenu()">☰</button>
+</nav>
+<div class="mobile-menu" id="mobileMenu">
+  <a href="/pages/shared/browse.html">Browse Items</a>
+  <a href="/pages/seller/sell.html">Sell an Item</a>
+  <a href="/pages/auth/login.html">Log In</a>
+  <a href="/pages/auth/register.html">Get Started</a>
+</div>
+
+<!-- Hero -->
+<div class="hiw-hero">
+  <div class="section-label" style="color:var(--purple-mid);margin-bottom:12px;">HOW IT WORKS</div>
+  <h1>Safe buying & selling.<br/>Every step explained.</h1>
+  <p>ClutterFree NG is built around one idea: trust. Here's exactly how every transaction works.</p>
+</div>
+
+<!-- Seller Journey -->
+<section class="hiw-section">
+  <div style="max-width:800px;margin:0 auto;">
+    <div class="section-label">FOR SELLERS</div>
+    <h2 class="section-title">How to sell your item</h2>
+    <div class="hiw-steps">
+
+      <div class="hiw-step">
+        <div class="hiw-step-num">1</div>
+        <div>
+          <h3>Create a Free Account</h3>
+          <p>Sign up as a Seller. Takes 30 seconds. Your email helps us verify it's really you — no fake accounts.</p>
+        </div>
+      </div>
+      <div class="hiw-connector"></div>
+
+      <div class="hiw-step">
+        <div class="hiw-step-num">2</div>
+        <div>
+          <h3>List Your Item</h3>
+          <p>Upload up to 5 photos, set your price, describe the item honestly, and submit. Listings are free to create.</p>
+        </div>
+      </div>
+      <div class="hiw-connector"></div>
+
+      <div class="hiw-step">
+        <div class="hiw-step-num amber">3</div>
+        <div>
+          <h3>Admin Review (within 24hrs)</h3>
+          <p>Our team reviews your listing to ensure it's genuine and meets our guidelines. You'll receive a notification when approved — or feedback if changes are needed.</p>
+        </div>
+      </div>
+      <div class="hiw-connector"></div>
+
+      <div class="hiw-step">
+        <div class="hiw-step-num">4</div>
+        <div>
+          <h3>Your Item Goes Live</h3>
+          <p>Approved listings appear on the marketplace instantly. Buyers across Abuja can see and purchase your item.</p>
+        </div>
+      </div>
+      <div class="hiw-connector"></div>
+
+      <div class="hiw-step">
+        <div class="hiw-step-num amber">5</div>
+        <div>
+          <h3>Buyer Places an Order</h3>
+          <p>When a buyer is interested, they place an order. You'll get notified. The item is reserved while payment is processed — no double selling.</p>
+        </div>
+      </div>
+      <div class="hiw-connector"></div>
+
+      <div class="hiw-step">
+        <div class="hiw-step-num">6</div>
+        <div>
+          <h3>Payment Confirmed — Deliver Now</h3>
+          <p>Once our team confirms the buyer's payment in escrow, you receive a <strong>"Payment Confirmed — Please Deliver"</strong> notification. Only then do you deliver the item.</p>
+        </div>
+      </div>
+      <div class="hiw-connector"></div>
+
+      <div class="hiw-step">
+        <div class="hiw-step-num green">7</div>
+        <div>
+          <h3>Buyer Confirms — You Get Paid</h3>
+          <p>After the buyer confirms delivery, ClutterFree NG transfers your payout to your bank account within 24 hours. We deduct a 7% platform fee on successful sales only.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Buyer Journey -->
+<section class="hiw-section">
+  <div style="max-width:800px;margin:0 auto;">
+    <div class="section-label">FOR BUYERS</div>
+    <h2 class="section-title">How to buy safely</h2>
+    <div class="hiw-steps">
+
+      <div class="hiw-step">
+        <div class="hiw-step-num">1</div>
+        <div>
+          <h3>Browse Verified Listings</h3>
+          <p>Every item you see on our marketplace has been reviewed by our admin team. No fake listings, no misleading photos.</p>
+        </div>
+      </div>
+      <div class="hiw-connector"></div>
+
+      <div class="hiw-step">
+        <div class="hiw-step-num">2</div>
+        <div>
+          <h3>Click "Buy This Item"</h3>
+          <p>Found something? Click Buy. An order is created and the item is reserved for you so no one else can buy it while you pay.</p>
+        </div>
+      </div>
+      <div class="hiw-connector"></div>
+
+      <div class="hiw-step">
+        <div class="hiw-step-num amber">3</div>
+        <div>
+          <h3>Pay ClutterFree NG — Not the Seller</h3>
+          <p>You pay us via Paystack (card, bank transfer, USSD). Your money never goes directly to the seller. It sits in escrow with us until you confirm delivery.</p>
+          <div style="background:var(--amber-light);border:1px solid var(--amber);border-radius:8px;padding:12px;margin-top:12px;font-size:13px;">
+            <strong>Bank Details:</strong> ClutterFree NG · Moniepoint · (See checkout for account number)
+          </div>
+        </div>
+      </div>
+      <div class="hiw-connector"></div>
+
+      <div class="hiw-step">
+        <div class="hiw-step-num">4</div>
+        <div>
+          <h3>We Verify & Notify Seller</h3>
+          <p>Our team confirms your payment (usually within 30 minutes), then notifies the seller to deliver. You'll get a notification too.</p>
+        </div>
+      </div>
+      <div class="hiw-connector"></div>
+
+      <div class="hiw-step">
+        <div class="hiw-step-num">5</div>
+        <div>
+          <h3>Receive Your Item</h3>
+          <p>The seller delivers the item to you. Inspect it carefully. Make sure it matches the listing description.</p>
+        </div>
+      </div>
+      <div class="hiw-connector"></div>
+
+      <div class="hiw-step">
+        <div class="hiw-step-num green">6</div>
+        <div>
+          <h3>Confirm & Done</h3>
+          <p>Click <strong>"I Have Received the Item"</strong> in your dashboard. This releases the payment to the seller. If there's a problem, contact us before confirming.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Fee structure -->
+<section class="hiw-section" style="text-align:center;">
+  <div class="section-label">PRICING</div>
+  <h2 class="section-title">Transparent fees. No surprises.</h2>
+
+  <div class="fee-table">
+    <div class="fee-row" style="background:var(--navy);color:white;">
+      <span style="font-family:Syne,sans-serif;font-weight:700;">Fee Type</span>
+      <span style="font-family:Syne,sans-serif;font-weight:700;">Amount</span>
+    </div>
+    <div class="fee-row"><span>Listing a product</span><strong style="color:var(--success);">FREE</strong></div>
+    <div class="fee-row"><span>Buyer pays</span><strong>Item price only</strong></div>
+    <div class="fee-row highlight"><span>Platform service fee (seller)</span><strong style="color:var(--purple);">7% of sale price</strong></div>
+    <div class="fee-row"><span>Failed/cancelled orders</span><strong style="color:var(--success);">No charge</strong></div>
+    <div class="fee-row" style="background:var(--slate);">
+      <div style="font-size:13px;color:var(--text-muted);">
+        <strong>Example:</strong> Item sold for ₦100,000 → Seller receives ₦93,000 · ClutterFree NG earns ₦7,000
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section class="hiw-section" style="background:var(--slate);">
+  <div style="max-width:680px;margin:0 auto;">
+    <div class="section-label">FAQ</div>
+    <h2 class="section-title">Common questions</h2>
+
+    <div id="faqList"></div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-banner">
+  <div class="cta-banner-inner page-container">
+    <div class="cta-banner-text">
+      <h2>Ready to start?</h2>
+      <p>Create your free account and list or browse today.</p>
+    </div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;">
+      <a href="/pages/auth/register.html?role=seller" class="btn-amber btn-lg">Start Selling →</a>
+      <a href="/pages/shared/browse.html" class="btn-outline btn-lg" style="border-color:rgba(255,255,255,0.4);color:white;">Browse Items</a>
+    </div>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="footer-bottom page-container">
+    <span>© 2026 ClutterFree NG</span>
+    <span>🔒 Escrow-protected · Built in Abuja</span>
+  </div>
+</footer>
+
+<script src="../../js/config.js"></script>
+<script src="../../js/db.js"></script>
+<script src="../../js/auth.js"></script>
+<script src="../../js/app.js"></script>
+<script>
+  const FAQS = [
+    { q:'What happens if I pay but don\'t receive my item?',
+      a:'Contact us immediately via WhatsApp before clicking "Confirm Delivery". We hold your funds and will investigate. We do not release money to sellers until you confirm receipt. In cases of fraud by the seller, we will refund you.' },
+    { q:'How long does admin approval take?',
+      a:'We review listings within 24 hours, usually much faster. You\'ll receive a notification when your listing is approved or if we need changes.' },
+    { q:'Can I sell anything on ClutterFree NG?',
+      a:'We accept pre-owned home appliances, furniture, cars, gadgets, electronics, fashion, and property (land/houses). We do not allow illegal items, consumables, or counterfeit goods.' },
+    { q:'How do I receive my payout as a seller?',
+      a:'After the buyer confirms delivery, we manually transfer your payout to your nominated bank account within 24 hours. We\'ll ask for your account details when you register or when your first sale completes.' },
+    { q:'Is my payment secure?',
+      a:'Yes. Paystack is a PCI-DSS compliant payment processor. Your card details are never stored by us. For bank transfers, you pay directly to our verified Moniepoint business account.' },
+    { q:'What is the 7% platform fee?',
+      a:'The 7% fee is deducted from the seller\'s payout after a successful delivery. Buyers pay the full item price. Example: If you sell for ₦100,000, you receive ₦93,000. There are no hidden fees.' },
+    { q:'Can I cancel my order?',
+      a:'Buyers can cancel before payment is confirmed by our admin. Once payment is confirmed, cancellation is only possible if the seller fails to deliver. Contact us immediately in that case.' },
+  ];
+
+  document.getElementById('faqList').innerHTML = FAQS.map((f, i) => `
+    <div class="faq-item">
+      <div class="faq-q" onclick="toggleFaq(${i})">
+        <span>${App.esc(f.q)}</span>
+        <span id="faqArrow${i}" style="font-size:18px;transition:transform 0.3s;">+</span>
+      </div>
+      <div class="faq-a" id="faqA${i}"><p>${App.esc(f.a)}</p></div>
+    </div>`).join('');
+
+  function toggleFaq(i) {
+    const el  = document.getElementById(`faqA${i}`);
+    const arr = document.getElementById(`faqArrow${i}`);
+    const isOpen = el.classList.contains('open');
+    // Close all
+    document.querySelectorAll('.faq-a').forEach(a => a.classList.remove('open'));
+    document.querySelectorAll('[id^=faqArrow]').forEach(a => { a.textContent='+'; a.style.transform=''; });
+    if (!isOpen) {
+      el.classList.add('open');
+      arr.textContent = '−';
+    }
+  }
+
+  App.renderNavUser();
+</script>
+</body>
+</html>

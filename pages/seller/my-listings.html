@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>My Listings — ClutterFree NG</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="../../css/main.css"/><link rel="stylesheet" href="../../css/dashboard.css"/>
+  <style>
+    .cat-pill{padding:8px 16px;border-radius:100px;border:1.5px solid var(--border);font-size:13px;font-weight:600;cursor:pointer;transition:var(--transition);background:white;}
+    .cat-pill:hover,.cat-pill.active{background:var(--purple);color:white;border-color:var(--purple);}
+    .ml-card{background:white;border:1px solid var(--border);border-radius:var(--radius-lg);display:grid;grid-template-columns:110px 1fr auto;gap:16px;padding:18px;margin-bottom:14px;align-items:center;transition:var(--transition);}
+    .ml-card:hover{box-shadow:var(--shadow-md);}
+    .ml-thumb{width:110px;height:80px;border-radius:var(--radius-sm);object-fit:cover;background:var(--purple-light);display:flex;align-items:center;justify-content:center;font-size:30px;flex-shrink:0;}
+    @media(max-width:600px){.ml-card{grid-template-columns:80px 1fr;}}
+  </style>
+</head>
+<body>
+<nav class="nav"><a href="/index.html" class="nav-logo">clutter<span>free</span><em>ng</em></a><div class="nav-auth" id="navAuth"></div></nav>
+<div class="dashboard-layout">
+  <aside class="sidebar" id="dashSidebar"></aside>
+  <main class="main-content">
+    <div class="page-header" style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;">
+      <div><h1>My Listings</h1><p>Manage all your items</p></div>
+      <a href="/pages/seller/sell.html" class="btn-primary">+ List New Item</a>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px;" id="filterTabs">
+      <button class="cat-pill active" onclick="filter('all',this)">All</button>
+      <button class="cat-pill" onclick="filter('pending_review',this)">Under Review</button>
+      <button class="cat-pill" onclick="filter('approved',this)">Live</button>
+      <button class="cat-pill" onclick="filter('rejected',this)">Rejected</button>
+      <button class="cat-pill" onclick="filter('sold',this)">Sold</button>
+    </div>
+    <div id="listingsWrap"></div>
+  </main>
+</div>
+<script src="../../js/config.js"></script><script src="../../js/db.js"></script><script src="../../js/auth.js"></script><script src="../../js/app.js"></script><script src="../../js/dashnav.js"></script>
+<script>
+let all=[], profile=null;
+function init(){
+  profile=DashNav.render('listings'); if(!profile)return;
+  App.renderNavUser();
+  all=DB.Listings.getBySeller(profile.id);
+  render('all');
+}
+function filter(s,btn){document.querySelectorAll('#filterTabs .cat-pill').forEach(b=>b.classList.remove('active'));btn.classList.add('active');render(s);}
+function render(s){
+  const list=s==='all'?all:all.filter(l=>l.status===s);
+  const w=document.getElementById('listingsWrap');
+  if(!list.length){w.innerHTML=`<div style="text-align:center;padding:60px;"><div style="font-size:48px;margin-bottom:12px;">📭</div><h3 style="font-family:Syne,sans-serif;">No listings here</h3><p style="color:var(--text-muted);margin-bottom:20px;">${s==='all'?"You haven't listed anything yet.":"No "+s.replace(/_/g,' ')+" listings."}</p><a href="/pages/seller/sell.html" class="btn-primary">+ List First Item</a></div>`;return;}
+  w.innerHTML=list.map(l=>{
+    const img=l.images?.length?`<img src="${l.images[0]}" style="width:110px;height:80px;border-radius:var(--radius-sm);object-fit:cover;" alt=""/>` :`<div class="ml-thumb">${App.catEmoji(l.category)}</div>`;
+    const note=l.adminNote?`<div style="background:var(--amber-light);padding:8px;border-radius:6px;font-size:12px;margin-top:8px;">📝 ${App.esc(l.adminNote)}</div>`:'';
+    const action=l.status==='approved'?`<a href="/pages/shared/listing.html?id=${l.id}" class="btn-outline" style="font-size:12px;padding:7px 12px;white-space:nowrap;">View Live →</a>`:l.status==='rejected'?`<a href="/pages/seller/sell.html" class="btn-primary" style="font-size:12px;padding:7px 12px;">Relist</a>`:`<span style="font-size:12px;color:var(--text-muted);">Reviewing…</span>`;
+    return `<div class="ml-card">${img}
+      <div><div style="font-family:Syne,sans-serif;font-weight:700;font-size:15px;margin-bottom:4px;">${App.esc(l.title)}</div>
+        <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">${App.catName(l.category)} · ${App.esc(l.location)} · 👁️ ${l.views||0} views · ${App.timeAgo(l.createdAt)}</div>
+        <div style="display:flex;align-items:center;gap:10px;">${App.badge(l.status)}<span style="font-family:Syne,sans-serif;font-weight:800;">${App.money(l.price)}</span></div>${note}</div>
+      <div>${action}</div></div>`;
+  }).join('');
+}
+init();
+</script>
+</body>
+</html>

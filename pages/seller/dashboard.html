@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Seller Dashboard — ClutterFree NG</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="../../css/main.css"/><link rel="stylesheet" href="../../css/dashboard.css"/>
+</head>
+<body>
+<nav class="nav"><a href="/index.html" class="nav-logo">clutter<span>free</span><em>ng</em></a><div class="nav-auth" id="navAuth"></div></nav>
+<div class="dashboard-layout">
+  <aside class="sidebar" id="dashSidebar"></aside>
+  <main class="main-content" id="mainContent"><div class="spinner"></div></main>
+</div>
+<script src="../../js/config.js"></script><script src="../../js/db.js"></script><script src="../../js/auth.js"></script><script src="../../js/app.js"></script><script src="../../js/dashnav.js"></script>
+<script>
+function init(){
+  const p=DashNav.render('overview'); if(!p)return;
+  App.renderNavUser();
+  const listings=DB.Listings.getBySeller(p.id);
+  const orders=DB.Orders.getBySeller(p.id);
+  const live=listings.filter(l=>l.status==='approved').length;
+  const pending=listings.filter(l=>l.status==='pending_review').length;
+  const sold=listings.filter(l=>l.status==='sold').length;
+  const earned=orders.filter(o=>o.status==='completed').reduce((s,o)=>s+(o.sellerPayout||0),0);
+  const escrow=orders.filter(o=>o.status==='payment_confirmed').reduce((s,o)=>s+(o.sellerPayout||0),0);
+  const recent=orders.slice(0,5);
+  document.getElementById('mainContent').innerHTML=`
+    <div class="page-header"><h1>Good day, ${App.esc(p.name.split(' ')[0])} 👋</h1><p>Your seller overview</p></div>
+    <div class="stat-grid">
+      <div class="stat-card"><div class="stat-card-icon">📦</div><div class="stat-card-label">Live Listings</div><div class="stat-card-value">${live}</div><div class="stat-card-sub">${pending} under review</div></div>
+      <div class="stat-card"><div class="stat-card-icon">✅</div><div class="stat-card-label">Items Sold</div><div class="stat-card-value">${sold}</div></div>
+      <div class="stat-card"><div class="stat-card-icon">💸</div><div class="stat-card-label">Total Earned</div><div class="stat-card-value" style="font-size:20px;">${App.money(earned)}</div><div class="stat-card-sub">After 7% fee</div></div>
+      <div class="stat-card" style="border-color:var(--purple);"><div class="stat-card-icon">🔒</div><div class="stat-card-label">In Escrow</div><div class="stat-card-value" style="font-size:20px;color:var(--purple);">${App.money(escrow)}</div><div class="stat-card-sub">Awaiting delivery confirm</div></div>
+    </div>
+    <div class="card"><div class="card-title">Recent Orders <a href="/pages/seller/my-orders.html" style="font-size:13px;font-weight:500;color:var(--purple);">View all →</a></div>
+      ${recent.length?recent.map(o=>`
+        <div class="order-card" onclick="window.location.href='/pages/shared/order.html?id=${o.id}'" style="margin-bottom:12px;cursor:pointer;">
+          <div class="order-card-img">${App.catEmoji(o.listingCategory)}</div>
+          <div class="order-card-body"><div class="order-card-title">${App.esc(o.listingTitle)}</div>
+            <div class="order-card-meta">Buyer: ${App.esc(o.buyerName)} · ${App.timeAgo(o.createdAt)}</div>
+            <div style="display:flex;align-items:center;gap:10px;"><div class="order-card-price">${App.money(o.sellerPayout)}</div>${App.badge(o.status)}</div>
+          </div>
+        </div>`).join(''):'<p style="color:var(--text-muted);">No orders yet. Keep listing!</p>'}
+    </div>
+    <div class="card" style="border:2px dashed var(--purple);background:var(--purple-light);">
+      <h3 style="font-family:Syne,sans-serif;font-weight:800;color:var(--purple);margin-bottom:8px;">Ready to sell more?</h3>
+      <p style="color:#4C1D95;font-size:14px;margin-bottom:16px;">List a new item and reach verified buyers in Abuja.</p>
+      <a href="/pages/seller/sell.html" class="btn-primary">+ List New Item</a>
+    </div>`;
+}
+init();
+</script>
+</body>
+</html>

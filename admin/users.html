@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>User Management — Admin</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="../css/main.css"/><link rel="stylesheet" href="../css/dashboard.css"/><link rel="stylesheet" href="../css/admin.css"/>
+</head>
+<body>
+<div class="admin-layout">
+  <aside class="admin-sidebar">
+    <div class="admin-logo">clutter<span>free</span><em>ng</em></div><div class="admin-badge">Admin Panel</div>
+    <nav class="admin-nav">
+      <a href="index.html" class="admin-link"><span>📊</span> Revenue Dashboard</a>
+      <a href="listings.html" class="admin-link"><span>📦</span> Listing Approvals</a>
+      <a href="orders.html" class="admin-link"><span>🔒</span> Escrow Orders</a>
+      <a href="users.html" class="admin-link active"><span>👥</span> User Management</a>
+      <div style="margin-top:auto;padding-top:24px;border-top:1px solid rgba(255,255,255,0.1);">
+        <a href="../index.html" class="admin-link"><span>🌐</span> View Site</a>
+        <div class="admin-link" onclick="Auth.logout()" style="cursor:pointer;"><span>🚪</span> Log Out</div>
+      </div>
+    </nav>
+  </aside>
+  <main class="admin-main">
+    <div class="admin-topbar"><h1 class="admin-page-title">User Management</h1><div id="userCount" style="font-size:14px;color:var(--text-muted);"></div></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;margin-bottom:24px;" id="userStats"></div>
+    <div class="admin-card" style="padding:14px 16px;margin-bottom:16px;">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+        <input type="text" class="form-input" id="searchInput" placeholder="Search by name or email…" style="flex:1;min-width:200px;"/>
+        <select class="form-select" id="roleFilter" style="width:auto;" onchange="loadUsers()"><option value="">All Roles</option><option value="buyer">Buyers</option><option value="seller">Sellers</option></select>
+        <select class="form-select" id="statusFilter" style="width:auto;" onchange="loadUsers()"><option value="">All Statuses</option><option value="active">Active</option><option value="suspended">Suspended</option><option value="blacklisted">Blacklisted</option></select>
+        <button class="btn-ghost" onclick="clearFilters()">Clear</button>
+      </div>
+    </div>
+    <div class="admin-card" style="padding:0;overflow:hidden;">
+      <div style="overflow-x:auto;">
+        <table class="data-table"><thead><tr><th>User</th><th>Role</th><th>Status</th><th>Joined</th><th>Actions</th></tr></thead>
+          <tbody id="usersBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="modal-overlay" id="userModal">
+  <div class="modal" style="max-width:500px;">
+    <div class="modal-header"><div class="modal-title" id="userModalTitle">User Details</div><button class="modal-close" onclick="App.closeModal('userModal')">✕</button></div>
+    <div id="userModalBody"></div>
+    <div id="userActionArea" style="margin-top:20px;display:flex;flex-direction:column;gap:8px;"></div>
+  </div>
+</div>
+
+<script src="../js/config.js"></script><script src="../js/db.js"></script><script src="../js/auth.js"></script><script src="../js/app.js"></script>
+<script>
+let allUsers=[],currentUser=null;
+function init(){
+  if(!Auth.requireAdmin())return;
+  const stats=DB.Analytics.getStats();
+  document.getElementById('userStats').innerHTML=`
+    <div class="kpi-card slate"><div class="kpi-icon">👥</div><div class="kpi-label">Total Users</div><div class="kpi-value">${stats.totalUsers}</div></div>
+    <div class="kpi-card slate"><div class="kpi-icon">📦</div><div class="kpi-label">Total Listings</div><div class="kpi-value">${stats.totalListings}</div></div>
+    <div class="kpi-card slate"><div class="kpi-icon">🛒</div><div class="kpi-label">Total Orders</div><div class="kpi-value">${stats.totalOrders}</div></div>`;
+  document.getElementById('searchInput').addEventListener('input',App.debounce(loadUsers,300));
+  loadUsers();
+}
+function clearFilters(){document.getElementById('searchInput').value='';document.getElementById('roleFilter').value='';document.getElementById('statusFilter').value='';loadUsers();}
+function loadUsers(){
+  const search=document.getElementById('searchInput').value.trim();
+  const role=document.getElementById('roleFilter').value;
+  const status=document.getElementById('statusFilter').value;
+  allUsers=DB.Users.getAll({search:search||undefined,role:role||undefined,status:status||undefined});
+  document.getElementById('userCount').textContent=`${allUsers.length} user${allUsers.length!==1?'s':''}`;
+  renderTable();
+}
+function renderTable(){
+  const COLORS={active:'var(--success)',suspended:'var(--warning)',blacklisted:'var(--danger)'};
+  document.getElementById('usersBody').innerHTML = allUsers.length ? allUsers.map(u=>`
+    <tr class="user-row">
+      <td><div style="display:flex;align-items:center;gap:10px;">
+        <div style="width:36px;height:36px;border-radius:50%;background:var(--purple);display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:13px;flex-shrink:0;">${u.name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2)}</div>
+        <div><div style="font-weight:600;font-size:14px;">${App.esc(u.name)}</div><div style="font-size:12px;color:var(--text-muted);">${App.esc(u.email||'')}</div></div></div></td>
+      <td><span style="background:${u.role==='seller'?'var(--purple-light)':'var(--amber-light)'};color:${u.role==='seller'?'var(--purple)':'#92400E'};padding:3px 8px;border-radius:4px;font-size:12px;font-weight:600;">${u.role}</span></td>
+      <td><span style="color:${COLORS[u.status]||'var(--text-muted)'};font-weight:600;font-size:13px;">● ${u.status||'active'}</span>${u.verified?'<span style="margin-left:6px;font-size:11px;background:#D1FAE5;color:#065F46;padding:2px 6px;border-radius:4px;">Verified</span>':''}</td>
+      <td style="font-size:13px;color:var(--text-muted);">${App.dateStr(u.createdAt)}</td>
+      <td><div class="user-actions">
+        <button class="btn-xs btn-xs-purple" onclick="openUserModal('${u.id}')">Details</button>
+        ${u.status!=='suspended'?`<button class="btn-xs btn-xs-amber" onclick="doUserAction('${u.id}','suspend')">Suspend</button>`:`<button class="btn-xs btn-xs-green" onclick="doUserAction('${u.id}','activate')">Reactivate</button>`}
+        ${!u.verified?`<button class="btn-xs btn-xs-green" onclick="doUserAction('${u.id}','verify')">Verify</button>`:''}
+        ${u.status!=='blacklisted'?`<button class="btn-xs btn-xs-red" onclick="doUserAction('${u.id}','blacklist')">Blacklist</button>`:''}
+      </div></td></tr>`).join('') : '<tr><td colspan="5" style="text-align:center;padding:40px;color:var(--text-muted);">No users found.</td></tr>';
+}
+function openUserModal(userId){
+  currentUser=allUsers.find(u=>u.id===userId); if(!currentUser)return;
+  const listings=DB.Listings.getBySeller(userId);
+  const sellerOrders=DB.Orders.getBySeller(userId);
+  const buyerOrders=DB.Orders.getByBuyer(userId);
+  document.getElementById('userModalTitle').textContent=currentUser.name;
+  document.getElementById('userModalBody').innerHTML=`
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
+      <div style="background:var(--slate);border-radius:var(--radius-sm);padding:12px;"><div style="font-size:11px;font-weight:700;color:var(--text-muted);margin-bottom:4px;">ROLE</div><div style="font-weight:600;">${currentUser.role}</div></div>
+      <div style="background:var(--slate);border-radius:var(--radius-sm);padding:12px;"><div style="font-size:11px;font-weight:700;color:var(--text-muted);margin-bottom:4px;">STATUS</div><div style="font-weight:600;">${currentUser.status||'active'} ${currentUser.verified?'· ✅':''}</div></div>
+      <div style="background:var(--slate);border-radius:var(--radius-sm);padding:12px;"><div style="font-size:11px;font-weight:700;color:var(--text-muted);margin-bottom:4px;">PHONE</div><div style="font-weight:600;">${currentUser.phone||'—'}</div></div>
+      <div style="background:var(--slate);border-radius:var(--radius-sm);padding:12px;"><div style="font-size:11px;font-weight:700;color:var(--text-muted);margin-bottom:4px;">JOINED</div><div style="font-weight:600;">${App.dateStr(currentUser.createdAt)}</div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:16px;">
+      <div style="text-align:center;padding:12px;background:var(--purple-light);border-radius:var(--radius-sm);"><div style="font-family:Syne,sans-serif;font-weight:800;font-size:22px;color:var(--purple);">${listings.length}</div><div style="font-size:11px;color:var(--text-muted);">Listings</div></div>
+      <div style="text-align:center;padding:12px;background:var(--amber-light);border-radius:var(--radius-sm);"><div style="font-family:Syne,sans-serif;font-weight:800;font-size:22px;color:#92400E;">${sellerOrders.length}</div><div style="font-size:11px;color:var(--text-muted);">Sales</div></div>
+      <div style="text-align:center;padding:12px;background:#D1FAE5;border-radius:var(--radius-sm);"><div style="font-family:Syne,sans-serif;font-weight:800;font-size:22px;color:#065F46;">${buyerOrders.length}</div><div style="font-size:11px;color:var(--text-muted);">Purchases</div></div>
+    </div>
+    ${currentUser.suspendReason?`<div class="alert alert-warning" style="margin-bottom:12px;">Suspend reason: ${App.esc(currentUser.suspendReason)}</div>`:''}`;
+  document.getElementById('userActionArea').innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap;">
+    ${currentUser.status!=='suspended'?`<button class="btn-xs btn-xs-amber" style="padding:8px 14px;" onclick="doUserAction('${currentUser.id}','suspend')">⏸ Suspend</button>`:`<button class="btn-xs btn-xs-green" style="padding:8px 14px;" onclick="doUserAction('${currentUser.id}','activate')">▶ Reactivate</button>`}
+    ${!currentUser.verified?`<button class="btn-xs btn-xs-green" style="padding:8px 14px;" onclick="doUserAction('${currentUser.id}','verify')">✅ Verify User</button>`:''}
+    ${currentUser.status!=='blacklisted'?`<button class="btn-xs btn-xs-red" style="padding:8px 14px;" onclick="doUserAction('${currentUser.id}','blacklist')">⛔ Blacklist</button>`:''}</div>`;
+  App.openModal('userModal');
+}
+function doUserAction(userId,action){
+  const labels={suspend:'Suspend this user?',activate:'Reactivate this user?',verify:'Verify this user?',blacklist:'⛔ BLACKLIST this user? They will not be able to transact.'};
+  const messages={suspend:'User suspended.',activate:'User reactivated.',verify:'User verified ✅',blacklist:'User blacklisted ⛔'};
+  if(!confirm(labels[action]))return;
+  let reason='';
+  if(action==='suspend') reason=prompt('Enter reason for suspension:')||'';
+  let result;
+  if(action==='suspend')   result=DB.Users.suspend(userId,reason);
+  if(action==='activate')  result=DB.Users.reactivate(userId);
+  if(action==='verify')    result=DB.Users.verify(userId);
+  if(action==='blacklist') result=DB.Users.blacklist(userId);
+  App.closeModal('userModal');
+  if(result?.error){App.toast(result.error,'error');return;}
+  App.toast(messages[action],'success');
+  loadUsers();
+}
+init();
+</script>
+</body>
+</html>

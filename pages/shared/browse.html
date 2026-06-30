@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Browse Listings — ClutterFree NG</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="../../css/main.css"/><link rel="stylesheet" href="../../css/landing.css"/><link rel="stylesheet" href="../../css/dashboard.css"/>
+  <style>
+    .browse-header{background:var(--navy);padding:40px 40px 32px;}
+    .browse-header h1{font-family:'Syne',sans-serif;font-size:28px;font-weight:800;color:white;margin-bottom:20px;}
+    .browse-body{padding:40px;max-width:1200px;margin:0 auto;}
+    .cat-pill{padding:8px 16px;border-radius:100px;border:1.5px solid var(--border);font-size:13px;font-weight:600;cursor:pointer;background:white;}
+    .cat-pill:hover,.cat-pill.active{background:var(--purple);color:white;border-color:var(--purple);}
+    .cat-pills{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:28px;}
+  </style>
+</head>
+<body>
+<nav class="nav">
+  <a href="/index.html" class="nav-logo">clutter<span>free</span><em>ng</em></a>
+  <div class="nav-links"><a href="/pages/seller/sell.html">Sell an Item</a><a href="/pages/shared/how-it-works.html">How It Works</a></div>
+  <div class="nav-auth" id="navAuth"></div>
+  <button class="nav-mobile-toggle" onclick="toggleMobileMenu()">☰</button>
+</nav>
+<div class="mobile-menu" id="mobileMenu"><a href="/pages/seller/sell.html">Sell an Item</a><a href="/pages/auth/login.html">Log In</a><a href="/pages/auth/register.html">Register</a></div>
+
+<div class="browse-header">
+  <h1>Browse Verified Listings</h1>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;">
+    <input type="text" id="searchInput" class="form-input" placeholder="Search listings…" style="flex:1;min-width:200px;max-width:400px;background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.2);color:white;"/>
+    <select id="sortInput" class="form-select" style="background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.2);color:white;width:auto;" onchange="loadListings()">
+      <option value="newest">Newest First</option><option value="price_asc">Price: Low → High</option><option value="price_desc">Price: High → Low</option>
+    </select>
+  </div>
+</div>
+<div class="browse-body">
+  <div class="cat-pills" id="catPills"></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px;align-items:center;">
+    <span style="font-size:13px;font-weight:600;color:var(--text-muted);">Price range:</span>
+    <input type="number" id="minPrice" class="form-input" placeholder="Min ₦" style="width:120px;"/>
+    <span>–</span>
+    <input type="number" id="maxPrice" class="form-input" placeholder="Max ₦" style="width:120px;"/>
+    <button class="btn-ghost" onclick="clearFilters()">Clear filters</button>
+  </div>
+  <div id="resultsCount" style="font-size:14px;color:var(--text-muted);margin-bottom:16px;"></div>
+  <div class="listings-grid" id="listingsGrid"></div>
+</div>
+<footer style="background:var(--navy);color:rgba(255,255,255,0.5);text-align:center;padding:24px;font-size:13px;">© 2026 ClutterFree NG · <a href="/index.html" style="color:rgba(255,255,255,0.5);">Home</a></footer>
+
+<script src="../../js/config.js"></script><script src="../../js/db.js"></script><script src="../../js/auth.js"></script><script src="../../js/app.js"></script>
+<script>
+  let currentCat = App.param('cat') || '';
+  const pills = document.getElementById('catPills');
+  function renderPills(){
+    pills.innerHTML = `<div class="cat-pill ${!currentCat?'active':''}" onclick="setCat('')">All</div>` +
+      App.CATEGORIES.map(c=>`<div class="cat-pill ${currentCat===c.id?'active':''}" onclick="setCat('${c.id}')">${c.emoji} ${c.name}</div>`).join('');
+  }
+  function setCat(cat){ currentCat=cat; renderPills(); loadListings(); }
+  function clearFilters(){
+    document.getElementById('searchInput').value=''; document.getElementById('minPrice').value=''; document.getElementById('maxPrice').value=''; currentCat='';
+    renderPills(); loadListings();
+  }
+  function loadListings(){
+    const search=document.getElementById('searchInput').value.trim();
+    const minPrice=parseFloat(document.getElementById('minPrice').value)||null;
+    const maxPrice=parseFloat(document.getElementById('maxPrice').value)||null;
+    let listings=DB.Listings.getApproved({category:currentCat||undefined,search:search||undefined,minPrice,maxPrice,limit:60});
+    const sort=document.getElementById('sortInput').value;
+    if(sort==='price_asc') listings.sort((a,b)=>a.price-b.price);
+    if(sort==='price_desc') listings.sort((a,b)=>b.price-a.price);
+    const grid=document.getElementById('listingsGrid');
+    if(!listings.length){
+      grid.innerHTML=`<div style="grid-column:1/-1;text-align:center;padding:60px 20px;"><div style="font-size:56px;margin-bottom:14px;">🔍</div><h3 style="font-family:Syne,sans-serif;font-size:20px;margin-bottom:8px;">No listings found</h3><p style="color:var(--text-muted);margin-bottom:18px;">Try a different search or be the first to sell!</p><a href="/pages/seller/sell.html" class="btn-primary">List an Item</a></div>`;
+    } else {
+      grid.innerHTML = listings.map(l=>App.listingCard(l,'/pages/shared/listing.html')).join('');
+    }
+    document.getElementById('resultsCount').textContent = listings.length?`Showing ${listings.length} listing${listings.length!==1?'s':''}`:'';
+  }
+  document.getElementById('searchInput').addEventListener('input', App.debounce(loadListings,400));
+  document.getElementById('minPrice').addEventListener('input', App.debounce(loadListings,400));
+  document.getElementById('maxPrice').addEventListener('input', App.debounce(loadListings,400));
+  renderPills(); App.renderNavUser(); loadListings();
+</script>
+</body>
+</html>
